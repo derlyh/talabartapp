@@ -865,18 +865,24 @@ export async function init(queryParams) {
         }
     });
 
-    // Si venimos de completar una venta (?factura=ID o sessionStorage), abrir inmediatamente la factura
-    const facturaId = queryParams?.get('factura') || sessionStorage.getItem('ventaRecienCreada');
-    if (facturaId) {
-        sessionStorage.removeItem('ventaRecienCreada');
-        abrirModalDetalle(facturaId);
-    }
+    // Siempre limpiar sessionStorage primero para no dejar IDs viejos
+    const facturaRaw = queryParams?.get('factura') || sessionStorage.getItem('ventaRecienCreada');
+    sessionStorage.removeItem('ventaRecienCreada');
 
-    // Carga de la lista de ventas
+    // Validar que sea un UUID real antes de abrir modal
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const facturaId = facturaRaw && UUID_RE.test(facturaRaw) ? facturaRaw : null;
+
+    // Carga de la lista de ventas PRIMERO (siempre visible)
     try {
         await cargarVentas();
     } catch (err) {
         console.error('Error cargando ventas:', err);
+    }
+
+    // Si venimos de completar una venta, abrir modal DESPUÉS de que cargue la tabla
+    if (facturaId) {
+        await abrirModalDetalle(facturaId);
     }
 }
 
