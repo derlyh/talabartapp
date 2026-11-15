@@ -281,10 +281,89 @@ export async function init(queryParams) {
     }
 
     /**
+     * Imprimir comprobante de venta formateado
+     */
+    function imprimirComprobante() {
+        const modalBody = document.querySelector('#modal-detalle .modal-body');
+        if (!modalBody) {
+            window.print();
+            return;
+        }
+
+        const w = window.open('', '_blank');
+        if (!w) {
+            window.print();
+            return;
+        }
+
+        const receipt = modalBody.cloneNode(true);
+        receipt.querySelectorAll('.spinner').forEach(s => s.remove());
+
+        w.document.open();
+        w.document.write(`<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Factura - Talabartería El Rodeo</title>
+    <style>
+        body { font: 14px Arial, sans-serif; color: #111; background: #fff; margin: 0; padding: 24px; }
+        .factura { max-width: 650px; margin: 0 auto; border: 1px solid #ddd; padding: 24px; border-radius: 8px; }
+        .comprobante-encabezado-taller { text-align: center; border-bottom: 2px dashed #555; padding-bottom: 14px; margin-bottom: 16px; }
+        .comprobante-encabezado-taller h2 { font-size: 22px; margin: 6px 0; color: #111 !important; text-transform: uppercase; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: #fdfdfd; border: 1px solid #eee; border-radius: 4px; margin-bottom: 16px; }
+        .info-label { font-size: 11px; text-transform: uppercase; color: #666; margin-bottom: 2px; font-weight: bold; }
+        .info-valor { font-size: 13px; color: #111; }
+        .tabla-contenedor { width: 100%; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 8px 6px; text-align: left; color: #111; }
+        th { background: #f5f5f5; font-weight: bold; }
+        th:nth-child(n+2), td:nth-child(n+2) { text-align: right; }
+        th:nth-child(2), td:nth-child(2) { text-align: center; }
+        .totales-card { border-top: 2px solid #333; padding: 12px 0; margin-top: 10px; }
+        .total-linea { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+        .total-destacado { font-size: 18px; font-weight: bold; border-top: 1px solid #777; margin-top: 8px; padding-top: 8px; }
+        .acciones { max-width: 650px; margin: 16px auto; text-align: right; }
+        .btn-print { background: #b87333; color: #fff; border: none; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .badge { display: inline-block; padding: 2px 6px; font-size: 11px; font-weight: bold; border-radius: 4px; text-transform: uppercase; }
+        .badge-pagada { background: #dcfce7; color: #166534; }
+        .badge-pendiente { background: #fef9c3; color: #854d0e; }
+        .badge-cancelada { background: #fee2e2; color: #991b1b; }
+        @media print {
+            body { padding: 0; }
+            .factura { border: none; max-width: 100%; padding: 0; }
+            .acciones { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="acciones">
+        <button class="btn-print" onclick="window.print()">🖨️ Imprimir Factura</button>
+    </div>
+    <main class="factura" id="factura"></main>
+</body>
+</html>`);
+        w.document.close();
+        w.document.getElementById('factura').appendChild(receipt);
+        w.focus();
+    }
+
+    /**
      * Abrir modal con detalle de la venta e ítems
      */
     async function abrirModalDetalle(ventaId) {
         if (!modalDetalle) return;
+
+        // Mostrar el modal de inmediato
+        modalDetalle.classList.remove('hidden');
+
+        const elFolio = document.getElementById('detalle-folio');
+        if (elFolio) elFolio.textContent = `Folio: #${(ventaId || '').slice(0, 8).toUpperCase()}`;
+
+        const itemsTbody = document.getElementById('detalle-items-tbody');
+        if (itemsTbody) {
+            itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted"><span class="spinner" style="display:inline-block; vertical-align:middle; width:16px; height:16px; border-width:2px; margin-right:6px;"></span> Cargando datos del comprobante...</td></tr>`;
+        }
 
         let venta = ventasCargadas.find(v => v.id === ventaId);
 
@@ -310,40 +389,53 @@ export async function init(queryParams) {
 
                 if (error || !data) {
                     console.error('No se encontró la venta:', ventaId, error);
+                    if (itemsTbody) itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">No se encontró la información de la venta.</td></tr>`;
                     return;
                 }
                 venta = data;
             } catch (err) {
                 console.error('Error buscando venta para detalle:', err);
+                if (itemsTbody) itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al buscar la venta: ${err.message}</td></tr>`;
                 return;
             }
         }
 
         ventaSeleccionada = venta;
 
-        // Llenar cabecera e información general
-        document.getElementById('detalle-folio').textContent = `Folio: #${venta.id.toUpperCase()}`;
-        document.getElementById('detalle-fecha').textContent = formatFecha(venta.fecha);
-        document.getElementById('detalle-estado').innerHTML = `<span class="badge badge-${venta.estado}">${venta.estado}</span>`;
-        document.getElementById('detalle-vendedor').textContent = venta.usuarios?.nombre || 'Vendedor';
-        document.getElementById('detalle-metodo').innerHTML = `<span class="badge badge-${venta.metodo_pago}">${METODO_PAGO_LABELS[venta.metodo_pago] || venta.metodo_pago}</span>`;
+        // Llenar cabecera e información general de forma segura
+        if (elFolio) elFolio.textContent = `Folio: #${(venta.id || '').slice(0, 8).toUpperCase()}`;
+
+        const elFecha = document.getElementById('detalle-fecha');
+        if (elFecha) elFecha.textContent = formatFecha(venta.fecha);
+
+        const elEstado = document.getElementById('detalle-estado');
+        if (elEstado) elEstado.innerHTML = `<span class="badge badge-${venta.estado}">${venta.estado}</span>`;
+
+        const elVendedor = document.getElementById('detalle-vendedor');
+        if (elVendedor) elVendedor.textContent = venta.usuarios?.nombre || 'Administrador';
+
+        const elMetodo = document.getElementById('detalle-metodo');
+        if (elMetodo) elMetodo.innerHTML = `<span class="badge badge-${venta.metodo_pago}">${METODO_PAGO_LABELS[venta.metodo_pago] || venta.metodo_pago}</span>`;
 
         const cliente = venta.clientes;
-        document.getElementById('detalle-cliente-nombre').textContent = cliente?.nombre || 'Público General';
+        const elCliente = document.getElementById('detalle-cliente-nombre');
+        if (elCliente) elCliente.textContent = cliente?.nombre || 'Público General';
         
         let contactoTexto = '—';
         if (cliente) {
             contactoTexto = [cliente.telefono, cliente.email, cliente.direccion].filter(Boolean).join(' • ') || 'Sin datos adicionales';
         }
-        document.getElementById('detalle-cliente-contacto').textContent = contactoTexto;
-        document.getElementById('detalle-notas').textContent = venta.notas || 'Ninguna observación';
+        const elContacto = document.getElementById('detalle-cliente-contacto');
+        if (elContacto) elContacto.textContent = contactoTexto;
 
-        // Cargar ítems de detalle_ventas
-        const itemsTbody = document.getElementById('detalle-items-tbody');
-        itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">Cargando productos...</td></tr>`;
+        const elNotas = document.getElementById('detalle-notas');
+        if (elNotas) elNotas.textContent = venta.notas || 'Ninguna observación';
 
-        // Abrir modal
-        modalDetalle.classList.remove('hidden');
+        const elSubtotal = document.getElementById('detalle-subtotal');
+        if (elSubtotal) elSubtotal.textContent = formatMoneda(venta.total || 0);
+
+        const elTotal = document.getElementById('detalle-total');
+        if (elTotal) elTotal.textContent = formatMoneda(venta.total || 0);
 
         try {
             const { data: items, error } = await db
@@ -359,27 +451,31 @@ export async function init(queryParams) {
 
             if (error) throw error;
 
-            if (!items || items.length === 0) {
-                itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No se registraron productos en esta venta.</td></tr>`;
-            } else {
-                itemsTbody.innerHTML = items.map(item => `
-                    <tr>
-                        <td>
-                            <strong>${item.productos?.nombre || 'Producto'}</strong>
-                        </td>
-                        <td style="text-align: center;">${item.cantidad}</td>
-                        <td style="text-align: right;">${formatMoneda(item.precio_unit)}</td>
-                        <td style="text-align: right; font-weight: 600;">${formatMoneda(item.subtotal || item.cantidad * item.precio_unit)}</td>
-                    </tr>
-                `).join('');
+            if (itemsTbody) {
+                if (!items || items.length === 0) {
+                    itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No se registraron productos en esta venta.</td></tr>`;
+                } else {
+                    itemsTbody.innerHTML = items.map(item => `
+                        <tr>
+                            <td>
+                                <strong>${item.productos?.nombre || 'Producto'}</strong>
+                            </td>
+                            <td style="text-align: center;">${item.cantidad}</td>
+                            <td style="text-align: right;">${formatMoneda(item.precio_unit)}</td>
+                            <td style="text-align: right; font-weight: 600;">${formatMoneda(item.subtotal || item.cantidad * item.precio_unit)}</td>
+                        </tr>
+                    `).join('');
+                }
             }
 
-            document.getElementById('detalle-subtotal').textContent = formatMoneda(venta.total);
-            document.getElementById('detalle-total').textContent = formatMoneda(venta.total);
+            if (elSubtotal) elSubtotal.textContent = formatMoneda(venta.total);
+            if (elTotal) elTotal.textContent = formatMoneda(venta.total);
 
         } catch (err) {
             console.error('Error cargando ítems de venta:', err);
-            itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al cargar productos: ${err.message}</td></tr>`;
+            if (itemsTbody) {
+                itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al cargar productos: ${err.message}</td></tr>`;
+            }
         }
     }
 
@@ -390,6 +486,9 @@ export async function init(queryParams) {
         if (!modalDetalle) return;
         modalDetalle.classList.add('hidden');
         ventaSeleccionada = null;
+        if (window.location.hash.includes('factura=')) {
+            history.replaceState(null, '', '#/ventas');
+        }
     }
 
     /**
@@ -571,7 +670,7 @@ export async function init(queryParams) {
 
     // Imprimir comprobante de venta
     btnImprimirComprobante?.addEventListener('click', () => {
-        window.print();
+        imprimirComprobante();
     });
 
     // Tecla ESC para cerrar modal
@@ -581,14 +680,18 @@ export async function init(queryParams) {
         }
     });
 
-    // Carga inicial de datos
-    await cargarVentas();
-
-    // Si venimos de completar una venta (?factura=ID), abrir automáticamente la factura
+    // Si venimos de completar una venta (?factura=ID o sessionStorage), abrir inmediatamente la factura
     const facturaId = queryParams?.get('factura') || sessionStorage.getItem('ventaRecienCreada');
     if (facturaId) {
         sessionStorage.removeItem('ventaRecienCreada');
-        await abrirModalDetalle(facturaId);
+        abrirModalDetalle(facturaId);
+    }
+
+    // Carga de la lista de ventas
+    try {
+        await cargarVentas();
+    } catch (err) {
+        console.error('Error cargando ventas:', err);
     }
 }
 
@@ -1100,6 +1203,9 @@ export async function initNuevaVenta() {
             // 4. Notificar y redirigir a #/ventas mostrando la factura
             // ============================================================
             mostrarNotificacion('¡Venta completada con éxito!', 'success');
+
+            // Guardar ID en sessionStorage como respaldo
+            sessionStorage.setItem('ventaRecienCreada', nuevaVenta.id);
 
             // Navegar al historial con el parámetro factura para que
             // se abra automáticamente el modal/comprobante de la venta.

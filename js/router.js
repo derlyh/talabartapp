@@ -18,7 +18,12 @@ export function registrarRuta(path, config) {
  * Navegar a una ruta programáticamente
  */
 export function navegar(path) {
-    window.location.hash = '#' + path;
+    const nuevoHash = '#' + path;
+    if (window.location.hash === nuevoHash) {
+        manejarRuta();
+    } else {
+        window.location.hash = nuevoHash;
+    }
 }
 
 /**

@@ -46,7 +46,7 @@ registrarRuta('/ventas', {
     roles: ['admin', 'vendedor'],
     cargar: async (queryParams) => {
         const modulo = await import('./modules/ventas/ventas.js');
-        modulo.init(queryParams);
+        await modulo.init(queryParams);
     }
 });
 
