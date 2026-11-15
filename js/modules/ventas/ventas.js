@@ -281,7 +281,8 @@ export async function init(queryParams) {
     }
 
     /**
-     * Imprimir comprobante de venta formateado
+     * Imprimir comprobante de venta formateado en modo largo continuo (tipo tirilla/ticket POS)
+     * para evitar cortes o desbordes en papel continuo o carta/A4
      */
     function imprimirComprobante() {
         const modalBody = document.querySelector('#modal-detalle .modal-body');
@@ -305,42 +306,222 @@ export async function init(queryParams) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Factura - Talabartería El Rodeo</title>
+    <title>Factura de Venta - Talabartería El Rodeo</title>
     <style>
-        body { font: 14px Arial, sans-serif; color: #111; background: #fff; margin: 0; padding: 24px; }
-        .factura { max-width: 650px; margin: 0 auto; border: 1px solid #ddd; padding: 24px; border-radius: 8px; }
-        .comprobante-encabezado-taller { text-align: center; border-bottom: 2px dashed #555; padding-bottom: 14px; margin-bottom: 16px; }
-        .comprobante-encabezado-taller h2 { font-size: 22px; margin: 6px 0; color: #111 !important; text-transform: uppercase; }
-        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: #fdfdfd; border: 1px solid #eee; border-radius: 4px; margin-bottom: 16px; }
-        .info-label { font-size: 11px; text-transform: uppercase; color: #666; margin-bottom: 2px; font-weight: bold; }
-        .info-valor { font-size: 13px; color: #111; }
-        .tabla-contenedor { width: 100%; margin-bottom: 16px; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-        th, td { border-bottom: 1px solid #ddd; padding: 8px 6px; text-align: left; color: #111; }
-        th { background: #f5f5f5; font-weight: bold; }
-        th:nth-child(n+2), td:nth-child(n+2) { text-align: right; }
-        th:nth-child(2), td:nth-child(2) { text-align: center; }
-        .totales-card { border-top: 2px solid #333; padding: 12px 0; margin-top: 10px; }
-        .total-linea { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
-        .total-destacado { font-size: 18px; font-weight: bold; border-top: 1px solid #777; margin-top: 8px; padding-top: 8px; }
-        .acciones { max-width: 650px; margin: 16px auto; text-align: right; }
-        .btn-print { background: #b87333; color: #fff; border: none; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; }
-        .badge { display: inline-block; padding: 2px 6px; font-size: 11px; font-weight: bold; border-radius: 4px; text-transform: uppercase; }
-        .badge-pagada { background: #dcfce7; color: #166534; }
-        .badge-pendiente { background: #fef9c3; color: #854d0e; }
-        .badge-cancelada { background: #fee2e2; color: #991b1b; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #111;
+            background: #f1f5f9;
+            padding: 20px 10px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .acciones {
+            max-width: 420px;
+            margin: 0 auto 16px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-print {
+            background: #b87333;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(184, 115, 51, 0.35);
+        }
+        .btn-print:hover {
+            background: #9c5e26;
+        }
+        /* Contenedor vertical continuo (modo largo) */
+        .factura-ticket {
+            max-width: 420px;
+            width: 100%;
+            margin: 0 auto;
+            background: #fff;
+            padding: 24px 18px;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .comprobante-encabezado-taller {
+            text-align: center;
+            border-bottom: 2px dashed #444;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+        .comprobante-encabezado-taller h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin: 4px 0;
+            text-transform: uppercase;
+            color: #111 !important;
+            letter-spacing: 0.5px;
+        }
+        #detalle-folio-body {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 10px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #b87333 !important;
+        }
+        /* Grid de información en formato lista vertical de clave-valor */
+        .info-grid {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 5px !important;
+            padding: 8px 0 !important;
+            border-bottom: 1px dashed #cbd5e1 !important;
+            margin-bottom: 14px !important;
+            background: transparent !important;
+        }
+        .info-item {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: baseline !important;
+            font-size: 12px !important;
+            padding: 3px 0 !important;
+            border-bottom: 1px dotted #e2e8f0 !important;
+        }
+        .info-item:last-child {
+            border-bottom: none !important;
+        }
+        .info-label {
+            color: #555 !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            font-size: 11px !important;
+        }
+        .info-valor {
+            color: #000 !important;
+            font-weight: 600 !important;
+            text-align: right !important;
+        }
+        /* Tabla de productos en modo largo */
+        .tabla-contenedor {
+            width: 100% !important;
+            margin-bottom: 14px !important;
+            overflow: visible !important;
+        }
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            font-size: 12.5px !important;
+        }
+        th, td {
+            padding: 7px 4px !important;
+            border-bottom: 1px dashed #ddd !important;
+            vertical-align: top !important;
+        }
+        th {
+            border-top: 1px solid #333 !important;
+            border-bottom: 2px solid #333 !important;
+            background: #f8fafc !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            font-size: 11px !important;
+            color: #000 !important;
+        }
+        th:nth-child(2), td:nth-child(2) { text-align: center !important; }
+        th:nth-child(3), td:nth-child(3) { text-align: right !important; }
+        th:nth-child(4), td:nth-child(4) { text-align: right !important; font-weight: 700 !important; }
+        
+        /* Totales destacados */
+        .totales-card {
+            border-top: 2px dashed #333 !important;
+            border-bottom: 2px dashed #333 !important;
+            padding: 10px 0 !important;
+            margin-top: 8px !important;
+            margin-bottom: 14px !important;
+            background: transparent !important;
+        }
+        .total-linea {
+            display: flex !important;
+            justify-content: space-between !important;
+            padding: 3px 0 !important;
+            font-size: 13.5px !important;
+        }
+        .total-destacado {
+            font-size: 17px !important;
+            font-weight: 800 !important;
+            border-top: 1px solid #444 !important;
+            padding-top: 8px !important;
+            margin-top: 5px !important;
+            color: #000 !important;
+        }
+        /* Pie de página de factura */
+        .comprobante-pie-ticket {
+            text-align: center !important;
+            margin-top: 16px !important;
+            padding-top: 12px !important;
+            border-top: 1px dashed #666 !important;
+            font-size: 11.5px !important;
+            color: #555 !important;
+            line-height: 1.4 !important;
+        }
+        .badge {
+            display: inline-block !important;
+            padding: 2px 6px !important;
+            font-size: 11px !important;
+            font-weight: bold !important;
+            border-radius: 4px !important;
+            text-transform: uppercase !important;
+        }
+        .badge-pagada { background: #dcfce7 !important; color: #166534 !important; }
+        .badge-pendiente { background: #fef9c3 !important; color: #854d0e !important; }
+        .badge-cancelada { background: #fee2e2 !important; color: #991b1b !important; }
+
+        /* Reglas de impresión para que NUNCA salga mocha */
         @media print {
-            body { padding: 0; }
-            .factura { border: none; max-width: 100%; padding: 0; }
-            .acciones { display: none; }
+            @page {
+                size: auto;
+                margin: 4mm 6mm;
+            }
+            html, body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .acciones {
+                display: none !important;
+            }
+            .factura-ticket {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            tr, .info-item, .total-linea, .comprobante-encabezado-taller, .totales-card, .comprobante-pie-ticket {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
         }
     </style>
 </head>
 <body>
     <div class="acciones">
+        <span style="font-size:13px; color:#555; font-weight:600;">🧾 Vista de Impresión</span>
         <button class="btn-print" onclick="window.print()">🖨️ Imprimir Factura</button>
     </div>
-    <main class="factura" id="factura"></main>
+    <main class="factura-ticket" id="factura"></main>
 </body>
 </html>`);
         w.document.close();
@@ -359,6 +540,8 @@ export async function init(queryParams) {
 
         const elFolio = document.getElementById('detalle-folio');
         if (elFolio) elFolio.textContent = `Folio: #${(ventaId || '').slice(0, 8).toUpperCase()}`;
+        const elFolioBody = document.getElementById('detalle-folio-body');
+        if (elFolioBody) elFolioBody.textContent = `Folio: #${(ventaId || '').slice(0, 8).toUpperCase()}`;
 
         const itemsTbody = document.getElementById('detalle-items-tbody');
         if (itemsTbody) {
@@ -404,6 +587,8 @@ export async function init(queryParams) {
 
         // Llenar cabecera e información general de forma segura
         if (elFolio) elFolio.textContent = `Folio: #${(venta.id || '').slice(0, 8).toUpperCase()}`;
+        const elFolioBody = document.getElementById('detalle-folio-body');
+        if (elFolioBody) elFolioBody.textContent = `Folio: #${(venta.id || '').slice(0, 8).toUpperCase()}`;
 
         const elFecha = document.getElementById('detalle-fecha');
         if (elFecha) elFecha.textContent = formatFecha(venta.fecha);
