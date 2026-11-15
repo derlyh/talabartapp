@@ -45,8 +45,8 @@ registrarRuta('/ventas', {
     html: 'modules/ventas/ventas.html',
     roles: ['admin', 'vendedor'],
     cargar: async (queryParams) => {
-        const modulo = await import('./modules/ventas/ventas.js?v=2.3');
-        await modulo.init(queryParams);
+        const modulo = await import('./modules/ventas/ventas.js');
+        modulo.init(queryParams);
     }
 });
 
@@ -55,7 +55,7 @@ registrarRuta('/nueva-venta', {
     html: 'modules/ventas/nueva-venta.html',
     roles: ['admin', 'vendedor'],
     cargar: async () => {
-        const modulo = await import('./modules/ventas/ventas.js?v=2.3');
+        const modulo = await import('./modules/ventas/ventas.js');
         modulo.initNuevaVenta();
     }
 });

@@ -281,272 +281,10 @@ export async function init(queryParams) {
     }
 
     /**
-     * Imprimir comprobante de venta formateado en modo largo continuo (tipo tirilla/ticket POS)
-     * para evitar cortes o desbordes en papel continuo o carta/A4
-     */
-    function imprimirComprobante() {
-        const modalBody = document.querySelector('#modal-detalle .modal-body');
-        if (!modalBody) {
-            window.print();
-            return;
-        }
-
-        const w = window.open('', '_blank');
-        if (!w) {
-            window.print();
-            return;
-        }
-
-        const receipt = modalBody.cloneNode(true);
-        receipt.querySelectorAll('.spinner').forEach(s => s.remove());
-
-        w.document.open();
-        w.document.write(`<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Factura de Venta - Talabartería El Rodeo</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            color: #111;
-            background: #f1f5f9;
-            padding: 20px 10px;
-            font-size: 13px;
-            line-height: 1.4;
-        }
-        .acciones {
-            max-width: 420px;
-            margin: 0 auto 16px auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .btn-print {
-            background: #b87333;
-            color: #fff;
-            border: none;
-            padding: 10px 20px;
-            font-size: 14px;
-            font-weight: 700;
-            border-radius: 6px;
-            cursor: pointer;
-            box-shadow: 0 2px 8px rgba(184, 115, 51, 0.35);
-        }
-        .btn-print:hover {
-            background: #9c5e26;
-        }
-        /* Contenedor vertical continuo (modo largo) */
-        .factura-ticket {
-            max-width: 420px;
-            width: 100%;
-            margin: 0 auto;
-            background: #fff;
-            padding: 24px 18px;
-            border-radius: 8px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-        }
-        .comprobante-encabezado-taller {
-            text-align: center;
-            border-bottom: 2px dashed #444;
-            padding-bottom: 12px;
-            margin-bottom: 14px;
-        }
-        .comprobante-encabezado-taller h2 {
-            font-size: 1.25rem;
-            font-weight: 800;
-            margin: 4px 0;
-            text-transform: uppercase;
-            color: #111 !important;
-            letter-spacing: 0.5px;
-        }
-        #detalle-folio-body {
-            display: inline-block;
-            margin-top: 6px;
-            padding: 3px 10px;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            font-family: monospace;
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #b87333 !important;
-        }
-        /* Grid de información en formato lista vertical de clave-valor */
-        .info-grid {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 5px !important;
-            padding: 8px 0 !important;
-            border-bottom: 1px dashed #cbd5e1 !important;
-            margin-bottom: 14px !important;
-            background: transparent !important;
-        }
-        .info-item {
-            display: flex !important;
-            justify-content: space-between !important;
-            align-items: baseline !important;
-            font-size: 12px !important;
-            padding: 3px 0 !important;
-            border-bottom: 1px dotted #e2e8f0 !important;
-        }
-        .info-item:last-child {
-            border-bottom: none !important;
-        }
-        .info-label {
-            color: #555 !important;
-            font-weight: 600 !important;
-            text-transform: uppercase !important;
-            font-size: 11px !important;
-        }
-        .info-valor {
-            color: #000 !important;
-            font-weight: 600 !important;
-            text-align: right !important;
-        }
-        /* Tabla de productos en modo largo */
-        .tabla-contenedor {
-            width: 100% !important;
-            margin-bottom: 14px !important;
-            overflow: visible !important;
-        }
-        table {
-            width: 100% !important;
-            border-collapse: collapse !important;
-            font-size: 12.5px !important;
-        }
-        th, td {
-            padding: 7px 4px !important;
-            border-bottom: 1px dashed #ddd !important;
-            vertical-align: top !important;
-        }
-        th {
-            border-top: 1px solid #333 !important;
-            border-bottom: 2px solid #333 !important;
-            background: #f8fafc !important;
-            font-weight: 700 !important;
-            text-transform: uppercase !important;
-            font-size: 11px !important;
-            color: #000 !important;
-        }
-        th:nth-child(2), td:nth-child(2) { text-align: center !important; }
-        th:nth-child(3), td:nth-child(3) { text-align: right !important; }
-        th:nth-child(4), td:nth-child(4) { text-align: right !important; font-weight: 700 !important; }
-        
-        /* Totales destacados */
-        .totales-card {
-            border-top: 2px dashed #333 !important;
-            border-bottom: 2px dashed #333 !important;
-            padding: 10px 0 !important;
-            margin-top: 8px !important;
-            margin-bottom: 14px !important;
-            background: transparent !important;
-        }
-        .total-linea {
-            display: flex !important;
-            justify-content: space-between !important;
-            padding: 3px 0 !important;
-            font-size: 13.5px !important;
-        }
-        .total-destacado {
-            font-size: 17px !important;
-            font-weight: 800 !important;
-            border-top: 1px solid #444 !important;
-            padding-top: 8px !important;
-            margin-top: 5px !important;
-            color: #000 !important;
-        }
-        /* Pie de página de factura */
-        .comprobante-pie-ticket {
-            text-align: center !important;
-            margin-top: 16px !important;
-            padding-top: 12px !important;
-            border-top: 1px dashed #666 !important;
-            font-size: 11.5px !important;
-            color: #555 !important;
-            line-height: 1.4 !important;
-        }
-        .badge {
-            display: inline-block !important;
-            padding: 2px 6px !important;
-            font-size: 11px !important;
-            font-weight: bold !important;
-            border-radius: 4px !important;
-            text-transform: uppercase !important;
-        }
-        .badge-pagada { background: #dcfce7 !important; color: #166534 !important; }
-        .badge-pendiente { background: #fef9c3 !important; color: #854d0e !important; }
-        .badge-cancelada { background: #fee2e2 !important; color: #991b1b !important; }
-
-        /* Reglas de impresión para que NUNCA salga mocha */
-        @media print {
-            @page {
-                size: auto;
-                margin: 4mm 6mm;
-            }
-            html, body {
-                background: #fff !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
-            }
-            .acciones {
-                display: none !important;
-            }
-            .factura-ticket {
-                max-width: 100% !important;
-                width: 100% !important;
-                padding: 0 !important;
-                border: none !important;
-                box-shadow: none !important;
-                border-radius: 0 !important;
-            }
-            tr, .info-item, .total-linea, .comprobante-encabezado-taller, .totales-card, .comprobante-pie-ticket {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="acciones">
-        <span style="font-size:13px; color:#555; font-weight:600;">🧾 Vista de Impresión</span>
-        <button class="btn-print" onclick="window.print()">🖨️ Imprimir Factura</button>
-    </div>
-    <main class="factura-ticket" id="factura"></main>
-</body>
-</html>`);
-        w.document.close();
-        w.document.getElementById('factura').appendChild(receipt);
-        w.focus();
-    }
-
-    /**
      * Abrir modal con detalle de la venta e ítems
      */
     async function abrirModalDetalle(ventaId) {
         if (!modalDetalle) return;
-
-        // Mostrar el modal de inmediato
-        modalDetalle.classList.remove('hidden');
-
-        const elFolio = document.getElementById('detalle-folio');
-        if (elFolio) elFolio.textContent = `Folio: #${(ventaId || '').slice(0, 8).toUpperCase()}`;
-        const elFolioBody = document.getElementById('detalle-folio-body');
-        if (elFolioBody) elFolioBody.textContent = `Folio: #${(ventaId || '').slice(0, 8).toUpperCase()}`;
-
-        const itemsTbody = document.getElementById('detalle-items-tbody');
-        if (itemsTbody) {
-            itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted"><span class="spinner" style="display:inline-block; vertical-align:middle; width:16px; height:16px; border-width:2px; margin-right:6px;"></span> Cargando datos del comprobante...</td></tr>`;
-        }
 
         let venta = ventasCargadas.find(v => v.id === ventaId);
 
@@ -572,55 +310,40 @@ export async function init(queryParams) {
 
                 if (error || !data) {
                     console.error('No se encontró la venta:', ventaId, error);
-                    if (itemsTbody) itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">No se encontró la información de la venta.</td></tr>`;
                     return;
                 }
                 venta = data;
             } catch (err) {
                 console.error('Error buscando venta para detalle:', err);
-                if (itemsTbody) itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al buscar la venta: ${err.message}</td></tr>`;
                 return;
             }
         }
 
         ventaSeleccionada = venta;
 
-        // Llenar cabecera e información general de forma segura
-        if (elFolio) elFolio.textContent = `Folio: #${(venta.id || '').slice(0, 8).toUpperCase()}`;
-        const elFolioBody = document.getElementById('detalle-folio-body');
-        if (elFolioBody) elFolioBody.textContent = `Folio: #${(venta.id || '').slice(0, 8).toUpperCase()}`;
-
-        const elFecha = document.getElementById('detalle-fecha');
-        if (elFecha) elFecha.textContent = formatFecha(venta.fecha);
-
-        const elEstado = document.getElementById('detalle-estado');
-        if (elEstado) elEstado.innerHTML = `<span class="badge badge-${venta.estado}">${venta.estado}</span>`;
-
-        const elVendedor = document.getElementById('detalle-vendedor');
-        if (elVendedor) elVendedor.textContent = venta.usuarios?.nombre || 'Administrador';
-
-        const elMetodo = document.getElementById('detalle-metodo');
-        if (elMetodo) elMetodo.innerHTML = `<span class="badge badge-${venta.metodo_pago}">${METODO_PAGO_LABELS[venta.metodo_pago] || venta.metodo_pago}</span>`;
+        // Llenar cabecera e información general
+        document.getElementById('detalle-folio').textContent = `Folio: #${venta.id.toUpperCase()}`;
+        document.getElementById('detalle-fecha').textContent = formatFecha(venta.fecha);
+        document.getElementById('detalle-estado').innerHTML = `<span class="badge badge-${venta.estado}">${venta.estado}</span>`;
+        document.getElementById('detalle-vendedor').textContent = venta.usuarios?.nombre || 'Vendedor';
+        document.getElementById('detalle-metodo').innerHTML = `<span class="badge badge-${venta.metodo_pago}">${METODO_PAGO_LABELS[venta.metodo_pago] || venta.metodo_pago}</span>`;
 
         const cliente = venta.clientes;
-        const elCliente = document.getElementById('detalle-cliente-nombre');
-        if (elCliente) elCliente.textContent = cliente?.nombre || 'Público General';
+        document.getElementById('detalle-cliente-nombre').textContent = cliente?.nombre || 'Público General';
         
         let contactoTexto = '—';
         if (cliente) {
             contactoTexto = [cliente.telefono, cliente.email, cliente.direccion].filter(Boolean).join(' • ') || 'Sin datos adicionales';
         }
-        const elContacto = document.getElementById('detalle-cliente-contacto');
-        if (elContacto) elContacto.textContent = contactoTexto;
+        document.getElementById('detalle-cliente-contacto').textContent = contactoTexto;
+        document.getElementById('detalle-notas').textContent = venta.notas || 'Ninguna observación';
 
-        const elNotas = document.getElementById('detalle-notas');
-        if (elNotas) elNotas.textContent = venta.notas || 'Ninguna observación';
+        // Cargar ítems de detalle_ventas
+        const itemsTbody = document.getElementById('detalle-items-tbody');
+        itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">Cargando productos...</td></tr>`;
 
-        const elSubtotal = document.getElementById('detalle-subtotal');
-        if (elSubtotal) elSubtotal.textContent = formatMoneda(venta.total || 0);
-
-        const elTotal = document.getElementById('detalle-total');
-        if (elTotal) elTotal.textContent = formatMoneda(venta.total || 0);
+        // Abrir modal
+        modalDetalle.classList.remove('hidden');
 
         try {
             const { data: items, error } = await db
@@ -636,31 +359,27 @@ export async function init(queryParams) {
 
             if (error) throw error;
 
-            if (itemsTbody) {
-                if (!items || items.length === 0) {
-                    itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No se registraron productos en esta venta.</td></tr>`;
-                } else {
-                    itemsTbody.innerHTML = items.map(item => `
-                        <tr>
-                            <td>
-                                <strong>${item.productos?.nombre || 'Producto'}</strong>
-                            </td>
-                            <td style="text-align: center;">${item.cantidad}</td>
-                            <td style="text-align: right;">${formatMoneda(item.precio_unit)}</td>
-                            <td style="text-align: right; font-weight: 600;">${formatMoneda(item.subtotal || item.cantidad * item.precio_unit)}</td>
-                        </tr>
-                    `).join('');
-                }
+            if (!items || items.length === 0) {
+                itemsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No se registraron productos en esta venta.</td></tr>`;
+            } else {
+                itemsTbody.innerHTML = items.map(item => `
+                    <tr>
+                        <td>
+                            <strong>${item.productos?.nombre || 'Producto'}</strong>
+                        </td>
+                        <td style="text-align: center;">${item.cantidad}</td>
+                        <td style="text-align: right;">${formatMoneda(item.precio_unit)}</td>
+                        <td style="text-align: right; font-weight: 600;">${formatMoneda(item.subtotal || item.cantidad * item.precio_unit)}</td>
+                    </tr>
+                `).join('');
             }
 
-            if (elSubtotal) elSubtotal.textContent = formatMoneda(venta.total);
-            if (elTotal) elTotal.textContent = formatMoneda(venta.total);
+            document.getElementById('detalle-subtotal').textContent = formatMoneda(venta.total);
+            document.getElementById('detalle-total').textContent = formatMoneda(venta.total);
 
         } catch (err) {
             console.error('Error cargando ítems de venta:', err);
-            if (itemsTbody) {
-                itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al cargar productos: ${err.message}</td></tr>`;
-            }
+            itemsTbody.innerHTML = `<tr><td colspan="4" class="text-error">Error al cargar productos: ${err.message}</td></tr>`;
         }
     }
 
@@ -671,9 +390,6 @@ export async function init(queryParams) {
         if (!modalDetalle) return;
         modalDetalle.classList.add('hidden');
         ventaSeleccionada = null;
-        if (window.location.hash.includes('factura=')) {
-            history.replaceState(null, '', '#/ventas');
-        }
     }
 
     /**
@@ -855,7 +571,7 @@ export async function init(queryParams) {
 
     // Imprimir comprobante de venta
     btnImprimirComprobante?.addEventListener('click', () => {
-        imprimirComprobante();
+        window.print();
     });
 
     // Tecla ESC para cerrar modal
@@ -865,23 +581,13 @@ export async function init(queryParams) {
         }
     });
 
-    // Siempre limpiar sessionStorage primero para no dejar IDs viejos
-    const facturaRaw = queryParams?.get('factura') || sessionStorage.getItem('ventaRecienCreada');
-    sessionStorage.removeItem('ventaRecienCreada');
+    // Carga inicial de datos
+    await cargarVentas();
 
-    // Validar que sea un UUID real antes de abrir modal
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const facturaId = facturaRaw && UUID_RE.test(facturaRaw) ? facturaRaw : null;
-
-    // Carga de la lista de ventas PRIMERO (siempre visible)
-    try {
-        await cargarVentas();
-    } catch (err) {
-        console.error('Error cargando ventas:', err);
-    }
-
-    // Si venimos de completar una venta, abrir modal DESPUÉS de que cargue la tabla
+    // Si venimos de completar una venta (?factura=ID), abrir automáticamente la factura
+    const facturaId = queryParams?.get('factura') || sessionStorage.getItem('ventaRecienCreada');
     if (facturaId) {
+        sessionStorage.removeItem('ventaRecienCreada');
         await abrirModalDetalle(facturaId);
     }
 }
@@ -1394,9 +1100,6 @@ export async function initNuevaVenta() {
             // 4. Notificar y redirigir a #/ventas mostrando la factura
             // ============================================================
             mostrarNotificacion('¡Venta completada con éxito!', 'success');
-
-            // Guardar ID en sessionStorage como respaldo
-            sessionStorage.setItem('ventaRecienCreada', nuevaVenta.id);
 
             // Navegar al historial con el parámetro factura para que
             // se abra automáticamente el modal/comprobante de la venta.

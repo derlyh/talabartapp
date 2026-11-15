@@ -935,19 +935,6 @@ tbody tr:last-child td {
 .badge-qr       { background: rgba(230, 126, 34, 0.15); color: #e67e22; }
 
 @media print {
-    @page {
-        size: auto;
-        margin: 4mm 6mm;
-    }
-    html, body {
-        width: 100% !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-        color: #111111 !important;
-    }
     body * {
         visibility: hidden;
     }
@@ -955,40 +942,22 @@ tbody tr:last-child td {
     #modal-detalle * {
         visibility: visible;
     }
-    #modal-detalle.modal-overlay {
-        position: static !important;
-        display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        min-height: auto !important;
-        overflow: visible !important;
-        background: transparent !important;
-        color: #111111 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+    #modal-detalle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: #111 !important;
     }
     #modal-detalle .modal {
-        position: static !important;
-        background: #ffffff !important;
-        color: #111111 !important;
+        background: white !important;
+        color: #111 !important;
         border: none !important;
         box-shadow: none !important;
-        max-width: 440px !important;
+        max-width: 100% !important;
         width: 100% !important;
-        margin: 0 auto !important;
-        padding: 4px !important;
-        overflow: visible !important;
-        height: auto !important;
-    }
-    #modal-detalle .modal-header {
-        display: none !important;
-    }
-    #modal-detalle .modal-body {
         padding: 0 !important;
-        overflow: visible !important;
-        height: auto !important;
     }
     #modal-detalle .modal-footer,
     #modal-detalle .modal-cerrar,
@@ -996,116 +965,48 @@ tbody tr:last-child td {
         display: none !important;
     }
     #modal-detalle .comprobante-encabezado-taller {
-        border-bottom: 2px dashed #333333 !important;
-        color: #111111 !important;
-        margin-bottom: 12px !important;
-        padding-bottom: 10px !important;
-        text-align: center !important;
+        border-bottom: 2px dashed #333 !important;
+        color: #111 !important;
     }
     #modal-detalle .comprobante-encabezado-taller h2 {
-        color: #000000 !important;
-        font-size: 1.25rem !important;
-        font-weight: 800 !important;
-        margin: 4px 0 !important;
+        color: #000 !important;
     }
     #modal-detalle .info-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 4px !important;
-        background: #fafafa !important;
-        color: #111111 !important;
-        border: 1px dashed #cbd5e1 !important;
-        padding: 8px 10px !important;
-        margin-bottom: 14px !important;
-    }
-    #modal-detalle .info-item {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: baseline !important;
-        font-size: 12px !important;
-        border-bottom: 1px dotted #e2e8f0 !important;
-        padding: 2px 0 !important;
-    }
-    #modal-detalle .info-item:last-child {
-        border-bottom: none !important;
+        background: #f8f9fa !important;
+        color: #111 !important;
+        border: 1px solid #e2e8f0 !important;
     }
     #modal-detalle .info-item .info-label {
-        color: #555555 !important;
-        font-weight: 600 !important;
-        font-size: 11px !important;
+        color: #666 !important;
     }
     #modal-detalle .info-item .info-valor {
-        color: #000000 !important;
-        font-weight: 600 !important;
-        text-align: right !important;
-        font-size: 12px !important;
-    }
-    #modal-detalle .tabla-contenedor {
-        overflow: visible !important;
-        border: none !important;
-        border-radius: 0 !important;
-        margin-bottom: 10px !important;
-    }
-    #modal-detalle table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        font-size: 12.5px !important;
+        color: #000 !important;
     }
     #modal-detalle th {
-        background: #f8fafc !important;
-        color: #000000 !important;
-        border-top: 1px solid #333333 !important;
-        border-bottom: 2px solid #333333 !important;
-        padding: 6px 4px !important;
-        font-size: 11px !important;
+        background: #f1f5f9 !important;
+        color: #000 !important;
+        border-bottom: 2px solid #cbd5e1 !important;
     }
     #modal-detalle td {
-        color: #111111 !important;
-        border-bottom: 1px dashed #cbd5e1 !important;
-        padding: 6px 4px !important;
-        font-size: 12px !important;
+        color: #111 !important;
+        border-color: #e2e8f0 !important;
     }
     #modal-detalle .totales-card {
-        background: #fafafa !important;
-        border-top: 2px dashed #333333 !important;
-        border-bottom: 2px dashed #333333 !important;
-        border-left: none !important;
-        border-right: none !important;
-        color: #000000 !important;
-        padding: 8px 4px !important;
-        margin-top: 8px !important;
-    }
-    #modal-detalle .total-linea {
-        display: flex !important;
-        justify-content: space-between !important;
-        padding: 2px 0 !important;
-        font-size: 13px !important;
+        background: #f8f9fa !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000 !important;
     }
     #modal-detalle .total-linea.total-destacado {
-        font-size: 16px !important;
-        font-weight: 800 !important;
-        color: #000000 !important;
-        border-top: 1px solid #333333 !important;
-        padding-top: 6px !important;
-        margin-top: 4px !important;
+        color: #000 !important;
+        border-top: 1px solid #333 !important;
     }
-    #modal-detalle .comprobante-pie-ticket {
-        display: block !important;
-        text-align: center !important;
-        border-top: 1px dashed #666666 !important;
-        margin-top: 14px !important;
-        padding-top: 10px !important;
-        font-size: 11px !important;
-        color: #555555 !important;
+    #modal-detalle .comprobante-pie-garantia {
+        background: #fff8f0 !important;
+        border: 1px dashed #d97706 !important;
+        color: #451a03 !important;
     }
-    #modal-detalle tr,
-    #modal-detalle .info-item,
-    #modal-detalle .total-linea,
-    #modal-detalle .comprobante-encabezado-taller,
-    #modal-detalle .totales-card,
-    #modal-detalle .comprobante-pie-ticket {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
+    #modal-detalle .comprobante-pie-garantia strong {
+        color: #92400e !important;
     }
 }
 
