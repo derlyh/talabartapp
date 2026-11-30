@@ -6,6 +6,7 @@ let cajaActiva = null;
 
 export async function init() {
     configurarEventos();
+    await verificarCierreAutomaticoDiaAnterior();
     await cargarCajaActiva();
     await cargarHistorial();
 }
@@ -273,6 +274,40 @@ async function cerrarCaja(data) {
     }
 }
 
+/**
+ * Verifica si hay una caja abierta de un día anterior y la cierra automáticamente
+ */
+async function verificarCierreAutomaticoDiaAnterior() {
+    try {
+        const { data: cajas } = await db
+            .from('cajas')
+            .select('*')
+            .eq('estado', 'abierta')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+        if (!cajas || cajas.length === 0) return;
+        const caja = cajas[0];
+
+        const fechaCaja = new Date(caja.created_at || caja.fecha_apertura);
+        const hoy = new Date();
+
+        if (fechaCaja.toDateString() !== hoy.toDateString()) {
+            await db.from('cajas').update({
+                estado: 'cerrada',
+                fecha_cierre: new Date(fechaCaja.getFullYear(), fechaCaja.getMonth(), fechaCaja.getDate(), 23, 59, 59).toISOString(),
+                saldo_real: caja.saldo_esperado || 0,
+                diferencia: 0,
+                notas: (caja.notas || '') + '\nCierre automático de fin de día.'
+            }).eq('id', caja.id);
+
+            mostrarNotificacion('La caja del día anterior fue cerrada automáticamente al finalizar el día.', 'info');
+        }
+    } catch (e) {
+        console.warn('Aviso en verificación de cierre automático:', e);
+    }
+}
+
 async function cargarHistorial() {
     try {
         const { data, error } = await db
@@ -280,30 +315,39 @@ async function cargarHistorial() {
             .select('*')
             .eq('estado', 'cerrada')
             .order('fecha_cierre', { ascending: false })
-            .limit(10);
+            .limit(30);
 
         if (error) throw error;
 
         const tbody = document.querySelector('#tabla-historial-cajas tbody');
-        if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No hay historial de cajas cerradas.</td></tr>';
+        if (!tbody) return;
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No hay historial de cajas cerradas aún.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = data.map(c => `
-            <tr>
-                <td>${formatFecha(c.fecha_apertura)} - ${new Date(c.fecha_cierre).toLocaleTimeString()}</td>
-                <td><span class="badge badge-secondary">Cerrada</span></td>
-                <td>${formatMoneda(c.monto_inicial)}</td>
-                <td>${formatMoneda(c.saldo_real)}</td>
-                <td style="color: ${c.diferencia < 0 ? 'var(--color-danger)' : (c.diferencia > 0 ? 'var(--color-success)' : 'inherit')};">
-                    ${c.diferencia > 0 ? '+' : ''}${formatMoneda(c.diferencia)}
-                </td>
-                <td>
-                    <button class="btn btn-sm btn-outline" onclick="alert('Funcionalidad de ver detalle en desarrollo')">📄 Detalle</button>
-                </td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = data.map(c => {
+            const fechaStr = formatFecha(c.fecha_apertura || c.created_at);
+            const horaCierre = c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '23:59';
+            const dif = parseFloat(c.diferencia || 0);
+
+            return `
+                <tr>
+                    <td>
+                        <strong>📅 ${fechaStr}</strong>
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted);">Cierre: ${horaCierre}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">Cerrada</span></td>
+                    <td>${formatMoneda(c.monto_inicial || 0)}</td>
+                    <td><strong style="color: var(--color-success);">${formatMoneda(c.total_ventas_efectivo || 0)}</strong></td>
+                    <td><strong>${formatMoneda(c.saldo_real || c.saldo_esperado || 0)}</strong></td>
+                    <td style="color: ${dif < 0 ? 'var(--color-danger)' : (dif > 0 ? 'var(--color-success)' : 'inherit')}; font-weight: 600;">
+                        ${dif > 0 ? '+' : ''}${formatMoneda(dif)}
+                    </td>
+                </tr>
+            `;
+        }).join('');
 
     } catch (error) {
         console.error('Error al cargar historial:', error);

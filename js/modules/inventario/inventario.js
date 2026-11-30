@@ -431,6 +431,8 @@ function renderizarProductos() {
             badgeEstado = '<span class="badge badge-en_produccion">En Producción</span>';
         } else if (prod.estado === 'agotado') {
             badgeEstado = '<span class="badge badge-agotado">Agotado</span>';
+        } else if (prod.estado === 'inactivo') {
+            badgeEstado = '<span class="badge" style="background:#64748b; color:#fff;">Inactivo</span>';
         } else {
             badgeEstado = `<span class="badge">${escapeHTML(prod.estado)}</span>`;
         }
@@ -808,7 +810,33 @@ async function eliminarProducto(id) {
             .delete()
             .eq('id', id);
 
-        if (error) throw error;
+        if (error) {
+            // Error 23503: Llave foránea referenciada en detalle_ventas u otra tabla
+            if (error.code === '23503' || (error.message && error.message.includes('foreign key'))) {
+                const forzar = await confirmar(
+                    'Producto con Ventas en Historial',
+                    `"${nombreProd}" tiene ventas registradas en el historial.\n\n• Si das clic en Aceptar: Se eliminará permanentemente el producto y sus registros asociados en ventas.\n• Si das clic en Cancelar: El producto se marcará como Inactivo (se retira del catálogo y ventas sin alterar el historial).`
+                );
+
+                if (forzar) {
+                    // 1. Eliminar referencias en detalle_ventas primero
+                    await db.from('detalle_ventas').delete().eq('producto_id', id);
+                    // 2. Eliminar el producto definitivamente
+                    const { error: errDel } = await db.from('productos').delete().eq('id', id);
+                    if (errDel) throw errDel;
+                    mostrarNotificacion(`Producto "${nombreProd}" eliminado permanentemente`, 'success');
+                    await cargarProductos();
+                    return;
+                } else {
+                    // Desactivar el producto (inactivo, stock 0)
+                    await db.from('productos').update({ estado: 'inactivo', stock: 0 }).eq('id', id);
+                    mostrarNotificacion(`Producto "${nombreProd}" desactivado (inactivo)`, 'info');
+                    await cargarProductos();
+                    return;
+                }
+            }
+            throw error;
+        }
 
         mostrarNotificacion(`Producto "${nombreProd}" eliminado exitosamente`, 'success');
         await cargarProductos();

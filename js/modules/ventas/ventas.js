@@ -456,20 +456,15 @@ export async function init(queryParams) {
     }
 
     /**
-     * Cancelar venta y restaurar stock en inventario
+     * Eliminar venta, restaurar stock y borrar registros de BD
      */
     async function procesarCancelacionVenta(ventaId) {
         const venta = ventasCargadas.find(v => v.id === ventaId);
         if (!venta) return;
 
-        if (venta.estado === 'cancelada') {
-            mostrarNotificacion('Esta venta ya se encuentra cancelada', 'warning');
-            return;
-        }
-
         const confirmado = await confirmar(
-            'Cancelar Venta',
-            `¿Estás seguro de que deseas cancelar la venta #${ventaId.slice(0, 8).toUpperCase()}? Esta acción actualizará el estado a "cancelada" y devolverá las existencias al inventario.`
+            'Eliminar Venta',
+            `¿Eliminar esta venta? Se restaurará el stock y se borrará el registro.`
         );
 
         if (!confirmado) return;
@@ -505,26 +500,67 @@ export async function init(queryParams) {
                 }
             }
 
-            // 3. Actualizar estado de la venta
-            const { error: errUpdateVenta } = await db
-                .from('ventas')
-                .update({ estado: 'cancelada' })
-                .eq('id', ventaId);
-
-            if (errUpdateVenta) throw errUpdateVenta;
-
-            // 4. Si existe cuenta de cobro asociada, marcar como vencida o cancelada
-            await db
-                .from('cuentas_cobro')
-                .update({ estado: 'vencida' })
+            // 3. Eliminar filas de detalle_ventas
+            const { error: errDelDetalle } = await db
+                .from('detalle_ventas')
+                .delete()
                 .eq('venta_id', ventaId);
 
-            mostrarNotificacion('Venta cancelada exitosamente y stock restaurado', 'success');
+            if (errDelDetalle) throw errDelDetalle;
+
+            // 4. Si hay cuenta de cobro asociada, eliminarla para evitar error de clave foránea
+            try {
+                await db
+                    .from('cuentas_cobro')
+                    .delete()
+                    .eq('venta_id', ventaId);
+            } catch (errCobro) {
+                console.warn('Aviso cuentas_cobro:', errCobro);
+            }
+
+            // 5. Si hay movimiento en caja asociado a esta venta, eliminarlo y ajustar caja
+            try {
+                const idCorto = ventaId.slice(0, 8).toUpperCase();
+                const { data: movs } = await db
+                    .from('movimientos_caja')
+                    .select('*')
+                    .ilike('concepto', `%${idCorto}%`);
+
+                if (movs && movs.length > 0) {
+                    for (const m of movs) {
+                        const { data: caja } = await db
+                            .from('cajas')
+                            .select('*')
+                            .eq('id', m.caja_id)
+                            .eq('estado', 'abierta')
+                            .maybeSingle();
+
+                        if (caja) {
+                            const nuevoEsp = Math.max(0, (parseFloat(caja.saldo_esperado) || 0) - m.monto);
+                            const nuevoVentas = Math.max(0, (parseFloat(caja.total_ventas_efectivo) || 0) - m.monto);
+                            await db.from('cajas').update({ saldo_esperado: nuevoEsp, total_ventas_efectivo: nuevoVentas }).eq('id', caja.id);
+                        }
+                        await db.from('movimientos_caja').delete().eq('id', m.id);
+                    }
+                }
+            } catch (errMov) {
+                console.warn('Aviso movimientos_caja:', errMov);
+            }
+
+            // 6. Eliminar fila de ventas
+            const { error: errDelVenta } = await db
+                .from('ventas')
+                .delete()
+                .eq('id', ventaId);
+
+            if (errDelVenta) throw errDelVenta;
+
+            mostrarNotificacion('Venta eliminada correctamente', 'success');
             await cargarVentas();
 
         } catch (error) {
-            console.error('Error al cancelar la venta:', error);
-            mostrarNotificacion('No se pudo cancelar la venta: ' + error.message, 'error');
+            console.error('Error al eliminar la venta:', error);
+            mostrarNotificacion('No se pudo eliminar la venta: ' + error.message, 'error');
         }
     }
 
@@ -1105,7 +1141,17 @@ export async function initNuevaVenta() {
             }
 
             // ============================================================
-            // 4. Notificar y redirigir a #/ventas mostrando la factura
+            // 4. Sincronizar automáticamente la venta con la caja del día
+            // ============================================================
+            try {
+                const totalVenta = ventaFinal?.total || carrito.reduce((sum, i) => sum + (i.cantidad * i.producto.precio), 0);
+                await registrarVentaEnCaja(nuevaVenta.id, totalVenta, metodoPago, usuario.id);
+            } catch (errCaja) {
+                console.warn('Aviso: no se pudo sincronizar automáticamente con caja:', errCaja);
+            }
+
+            // ============================================================
+            // 5. Notificar y redirigir a #/ventas mostrando la factura
             // ============================================================
             mostrarNotificacion('¡Venta completada con éxito!', 'success');
 
@@ -1120,6 +1166,88 @@ export async function initNuevaVenta() {
                 btnCompletarVenta.disabled = false;
                 btnCompletarVenta.innerHTML = `✅ Completar Venta`;
             }
+        }
+    }
+
+    /**
+     * Registra automáticamente la venta en la caja del día y cierra caja previa si cambió de día
+     */
+    async function registrarVentaEnCaja(ventaId, total, metodoPago, usuarioId) {
+        try {
+            const hoy = new Date();
+
+            // 1. Buscar si hay caja abierta actualmente
+            let { data: cajas } = await db
+                .from('cajas')
+                .select('*')
+                .eq('estado', 'abierta')
+                .order('created_at', { ascending: false })
+                .limit(1);
+
+            let caja = cajas && cajas.length > 0 ? cajas[0] : null;
+
+            // Si hay una caja abierta pero es de un día anterior, cerrarla automáticamente
+            if (caja) {
+                const fechaCaja = new Date(caja.created_at || caja.fecha_apertura);
+                if (fechaCaja.toDateString() !== hoy.toDateString()) {
+                    await db.from('cajas').update({
+                        estado: 'cerrada',
+                        fecha_cierre: new Date(fechaCaja.getFullYear(), fechaCaja.getMonth(), fechaCaja.getDate(), 23, 59, 59).toISOString(),
+                        saldo_real: caja.saldo_esperado || 0,
+                        diferencia: 0,
+                        notas: (caja.notas || '') + '\nCierre automático al finalizar el día.'
+                    }).eq('id', caja.id);
+                    caja = null;
+                }
+            }
+
+            // Si no hay caja abierta para hoy, abrirla automáticamente con base $0
+            if (!caja) {
+                const { data: nuevaCaja, error: errCaja } = await db
+                    .from('cajas')
+                    .insert([{
+                        monto_inicial: 0,
+                        saldo_esperado: 0,
+                        total_ventas_efectivo: 0,
+                        total_egresos: 0,
+                        total_ingresos_extra: 0,
+                        estado: 'abierta',
+                        fecha_apertura: new Date().toISOString(),
+                        notas: 'Apertura automática del día',
+                        usuario_id: usuarioId || null
+                    }])
+                    .select()
+                    .single();
+
+                if (!errCaja && nuevaCaja) {
+                    caja = nuevaCaja;
+                }
+            }
+
+            if (caja) {
+                const idCorto = ventaId.slice(0, 8).toUpperCase();
+                // 2. Registrar movimiento en movimientos_caja
+                await db.from('movimientos_caja').insert([{
+                    caja_id: caja.id,
+                    tipo: 'ingreso',
+                    concepto: `Venta #${idCorto} (${metodoPago})`,
+                    categoria: 'Venta',
+                    monto: total,
+                    usuario_id: usuarioId || null
+                }]);
+
+                // 3. Si fue en efectivo, sumar a total_ventas_efectivo y saldo_esperado
+                const esEfectivo = metodoPago === 'efectivo';
+                const ventasEfvo = (parseFloat(caja.total_ventas_efectivo) || 0) + (esEfectivo ? total : 0);
+                const saldoEsp = (parseFloat(caja.saldo_esperado) || 0) + (esEfectivo ? total : 0);
+
+                await db.from('cajas').update({
+                    total_ventas_efectivo: ventasEfvo,
+                    saldo_esperado: saldoEsp
+                }).eq('id', caja.id);
+            }
+        } catch (e) {
+            console.warn('Error en registrarVentaEnCaja:', e);
         }
     }
 
