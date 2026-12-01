@@ -26,9 +26,11 @@ function renderBadgeEstado(estado) {
 /**
  * Formatear tipo y tarifa de pago para resumen
  */
-function formatearTarifaTrabajador(usuario) {
-    if (!usuario) return 'No especificado';
-    return 'Modalidad y tarifa definidas en la orden';
+function formatearTarifaTrabajador(registro) {
+    if (!registro) return 'No especificado';
+    const tipo = registro.tipo_pago === 'por_hora' ? 'Por hora' : 'Por unidad';
+    const unidad = registro.tipo_pago === 'por_hora' ? '/ h' : '/ ud';
+    return `${tipo} (${formatMoneda(registro.tarifa_aplicada || 0)} ${unidad})`;
 }
 
 /**
@@ -372,7 +374,7 @@ export async function init() {
                             <div>
                                 <span style="font-weight: 600; color: var(--color-text);">${trabajadorNombre}</span>
                                 <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-                                    ${formatearTarifaTrabajador(r.usuarios)}
+                                    ${formatearTarifaTrabajador(r)}
                                 </div>
                             </div>
                         </div>
@@ -568,7 +570,7 @@ export async function init() {
         if (finalizarProductoNombre) finalizarProductoNombre.textContent = registro.productos?.nombre || 'Producto';
         if (finalizarProductoCantidad) finalizarProductoCantidad.textContent = `${registro.cantidad} unidad(es)`;
         if (finalizarTrabajadorNombre) finalizarTrabajadorNombre.textContent = registro.usuarios?.nombre || 'Artesano';
-        if (finalizarTarifaInfo) finalizarTarifaInfo.textContent = formatearTarifaTrabajador(registro.usuarios);
+        if (finalizarTarifaInfo) finalizarTarifaInfo.textContent = formatearTarifaTrabajador(registro);
 
         // Si el trabajador cobra por hora, señalar énfasis en el input
         const cobraPorHora = registro.tipo_pago === 'por_hora';
