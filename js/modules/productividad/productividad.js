@@ -28,12 +28,7 @@ function renderBadgeEstado(estado) {
  */
 function formatearTarifaTrabajador(usuario) {
     if (!usuario) return 'No especificado';
-    if (usuario.tipo_pago === 'por_hora') {
-        return `Por hora (${formatMoneda(usuario.tarifa_hora || 0)}/h)`;
-    } else if (usuario.tipo_pago === 'por_unidad') {
-        return `Por unidad (${formatMoneda(usuario.tarifa_unidad || 0)}/pieza)`;
-    }
-    return 'No configurado';
+    return 'Modalidad y tarifa definidas en la orden';
 }
 
 /**
@@ -87,6 +82,9 @@ export async function init() {
     const spanNombreAutoasignado = document.getElementById('nombre-trabajador-autoasignado');
     const selectProducto = document.getElementById('produccion-producto');
     const inputCantidad = document.getElementById('produccion-cantidad');
+    const selectTipoPago = document.getElementById('produccion-tipo-pago');
+    const inputTarifa = document.getElementById('produccion-tarifa');
+    const ayudaTarifa = document.getElementById('ayuda-tarifa-produccion');
     const inputFechaInicio = document.getElementById('produccion-fecha-inicio');
     const inputNotas = document.getElementById('produccion-notas');
     const btnGuardarProduccion = document.getElementById('btn-guardar-produccion');
@@ -118,7 +116,6 @@ export async function init() {
             const { data, error } = await db
                 .from('productos')
                 .select('id, nombre, stock, estado, precio')
-                .eq('origen', 'fabricado')
                 .order('nombre', { ascending: true });
 
             if (error) throw error;
@@ -126,7 +123,7 @@ export async function init() {
 
             if (selectProducto) {
                 if (productosFabricados.length === 0) {
-                    selectProducto.innerHTML = '<option value="">No hay productos con origen "fabricado"</option>';
+                    selectProducto.innerHTML = '<option value="">No hay productos registrados</option>';
                 } else {
                     selectProducto.innerHTML = '<option value="">Selecciona una pieza a fabricar...</option>' +
                         productosFabricados.map(p => `
@@ -148,7 +145,7 @@ export async function init() {
             // Se obtienen usuarios con rol 'trabajador' o 'admin' activos
             const { data, error } = await db
                 .from('usuarios')
-                .select('id, nombre, rol, tipo_pago, tarifa_hora, tarifa_unidad')
+                .select('id, nombre, rol')
                 .eq('activo', true)
                 .order('nombre', { ascending: true });
 
@@ -171,12 +168,7 @@ export async function init() {
             if (selectTrabajador) {
                 selectTrabajador.innerHTML = '<option value="">Selecciona al talabartero responsable...</option>' +
                     soloTrabajadores.map(u => {
-                        const esquema = u.tipo_pago === 'por_hora'
-                            ? `Por hora - ${formatMoneda(u.tarifa_hora || 0)}`
-                            : u.tipo_pago === 'por_unidad'
-                                ? `Por unidad - ${formatMoneda(u.tarifa_unidad || 0)}`
-                                : 'Sin tarifa fija';
-                        return `<option value="${u.id}">${u.nombre} [${esquema}]</option>`;
+                        return `<option value="${u.id}">${u.nombre}</option>`;
                     }).join('');
             }
         } catch (err) {
@@ -247,12 +239,14 @@ export async function init() {
                     producto_id,
                     cantidad,
                     horas_trabajadas,
+                    tipo_pago,
+                    tarifa_aplicada,
                     estado,
                     fecha_inicio,
                     fecha_fin,
                     notas,
                     created_at,
-                    usuarios!trabajador_id (id, nombre, rol, tipo_pago, tarifa_hora, tarifa_unidad),
+                    usuarios!trabajador_id (id, nombre, rol),
                     productos!producto_id (id, nombre, stock, origen)
                 `, { count: 'exact' });
 
@@ -461,9 +455,10 @@ export async function init() {
             inputFechaInicio.value = ahora.toISOString().slice(0, 16);
         }
 
-        if (inputCantidad) {
-            inputCantidad.value = '1';
-        }
+        if (inputCantidad) inputCantidad.value = '1';
+        if (selectTipoPago) selectTipoPago.value = 'por_unidad';
+        if (inputTarifa) inputTarifa.value = '';
+        if (ayudaTarifa) ayudaTarifa.textContent = 'El administrador define el valor para este producto y esta orden.';
 
         // Lógica según rol
         if (esTrabajador && usuarioAuth) {
@@ -512,6 +507,14 @@ export async function init() {
             return;
         }
 
+        const tipoPago = selectTipoPago?.value || 'por_unidad';
+        const tarifa = Number(inputTarifa?.value);
+        if (!Number.isFinite(tarifa) || tarifa < 0 || inputTarifa?.value === '') {
+            mostrarNotificacion('Debes ingresar un valor válido para esta orden.', 'warning');
+            inputTarifa?.focus();
+            return;
+        }
+
         const notas = inputNotas?.value?.trim() || null;
         const fechaInicioVal = inputFechaInicio?.value
             ? new Date(inputFechaInicio.value).toISOString()
@@ -525,6 +528,8 @@ export async function init() {
                 trabajador_id: trabajadorId,
                 producto_id: productoId,
                 cantidad: cantidad,
+                tipo_pago: tipoPago,
+                tarifa_aplicada: tarifa,
                 estado: 'en_proceso',
                 fecha_inicio: fechaInicioVal,
                 notas: notas
@@ -566,7 +571,7 @@ export async function init() {
         if (finalizarTarifaInfo) finalizarTarifaInfo.textContent = formatearTarifaTrabajador(registro.usuarios);
 
         // Si el trabajador cobra por hora, señalar énfasis en el input
-        const cobraPorHora = registro.usuarios?.tipo_pago === 'por_hora';
+        const cobraPorHora = registro.tipo_pago === 'por_hora';
         if (finalizarHorasInput) {
             finalizarHorasInput.value = registro.horas_trabajadas || '';
             if (cobraPorHora) {
@@ -598,7 +603,7 @@ export async function init() {
         if (!ordenParaFinalizar) return;
 
         const horasVal = parseFloat(finalizarHorasInput?.value || '0');
-        const cobraPorHora = ordenParaFinalizar.usuarios?.tipo_pago === 'por_hora';
+        const cobraPorHora = ordenParaFinalizar.tipo_pago === 'por_hora';
 
         if (cobraPorHora && (isNaN(horasVal) || horasVal <= 0)) {
             mostrarNotificacion('Debes ingresar las horas trabajadas para talabarteros con esquema por hora.', 'warning');
