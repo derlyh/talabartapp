@@ -139,6 +139,27 @@
             justify-content: flex-end;
             align-items: center;
         }
+
+        .ficha-asignacion-modal { max-width: 680px; }
+        .ficha-asignacion-encabezado { text-align:center; padding:var(--space-md); border-bottom:2px solid var(--color-border); margin-bottom:var(--space-lg); }
+        .ficha-asignacion-encabezado h2 { margin:0; color:var(--color-text); }
+        .ficha-asignacion-encabezado p { margin:5px 0 0; color:var(--color-text-secondary); }
+        .ficha-asignacion-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md); }
+        .ficha-asignacion-grid > div { padding:var(--space-md); background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-md); }
+        .ficha-asignacion-grid span,.ficha-asignacion-total span { display:block; color:var(--color-text-muted); font-size:.78rem; margin-bottom:5px; }
+        .ficha-asignacion-grid strong { color:var(--color-text); font-size:.98rem; }
+        .ficha-asignacion-total { margin-top:var(--space-lg); padding:var(--space-lg); text-align:center; background:var(--color-surface-2); border:1px solid var(--color-border); border-radius:var(--radius-md); }
+        .ficha-asignacion-total strong { display:block; font-size:1.8rem; color:var(--color-secondary); }
+        .ficha-asignacion-total small { display:block; margin-top:6px; color:var(--color-text-secondary); }
+        .ficha-asignacion-firmas { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-lg); text-align:center; margin-top:var(--space-2xl); color:var(--color-text-secondary); font-size:.82rem; }
+        @media(max-width:520px) { .ficha-asignacion-grid { grid-template-columns:1fr; } }
+        @media print {
+            body * { visibility:hidden !important; }
+            #contenido-ficha-asignacion,#contenido-ficha-asignacion * { visibility:visible !important; }
+            #contenido-ficha-asignacion { position:absolute; left:0; top:0; width:100%; padding:24px; background:#fff !important; color:#111 !important; }
+            #contenido-ficha-asignacion h2,#contenido-ficha-asignacion p,#contenido-ficha-asignacion strong,#contenido-ficha-asignacion span,#contenido-ficha-asignacion small { color:#111 !important; }
+            #contenido-ficha-asignacion .ficha-asignacion-grid > div,#contenido-ficha-asignacion .ficha-asignacion-total { background:#fff !important; border:1px solid #bbb !important; }
+        }
     </style>
 
     <!-- Encabezado de Página -->
@@ -330,6 +351,44 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+
+    <!-- Ficha imprimible de asignación de producción -->
+    <div class="modal-overlay hidden" id="modal-ficha-asignacion" role="dialog" aria-modal="true" aria-labelledby="ficha-asignacion-titulo">
+        <div class="modal modal-lg ficha-asignacion-modal">
+            <div class="modal-header no-imprimir">
+                <h3 id="ficha-asignacion-titulo">📄 Ficha de trabajo asignado</h3>
+                <button type="button" class="btn-cerrar-modal" id="btn-cerrar-ficha-asignacion" aria-label="Cerrar ficha">&times;</button>
+            </div>
+            <div class="modal-body" id="contenido-ficha-asignacion">
+                <div class="ficha-asignacion-encabezado">
+                    <h2>TalabartApp</h2>
+                    <p>Comprobante de asignación de producción</p>
+                </div>
+                <div class="ficha-asignacion-grid">
+                    <div><span>Trabajador</span><strong id="ficha-trabajador">—</strong></div>
+                    <div><span>Labor / Producto</span><strong id="ficha-labor">—</strong></div>
+                    <div><span>Unidades asignadas</span><strong id="ficha-unidades">—</strong></div>
+                    <div><span>Fecha de asignación</span><strong id="ficha-fecha">—</strong></div>
+                    <div><span>Modalidad de pago</span><strong id="ficha-modalidad">—</strong></div>
+                    <div><span>Tarifa acordada</span><strong id="ficha-tarifa">—</strong></div>
+                </div>
+                <div class="ficha-asignacion-total">
+                    <span>Valor a pagar</span>
+                    <strong id="ficha-total-pago">—</strong>
+                    <small id="ficha-nota-pago"></small>
+                </div>
+                <div class="ficha-asignacion-firmas">
+                    <div>_________________________<br>Firma del trabajador</div>
+                    <div>_________________________<br>Firma del responsable</div>
+                </div>
+            </div>
+            <div class="modal-footer no-imprimir">
+                <button type="button" class="btn btn-secondary" id="btn-cerrar-ficha-asignacion-2">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="btn-imprimir-ficha-asignacion">🖨️ Imprimir ficha</button>
+            </div>
         </div>
     </div>
 
