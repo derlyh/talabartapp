@@ -763,6 +763,7 @@ async function guardarProducto(e) {
                 }
                 const datosFallback = {
                     nombre,
+                    codigo_barra,
                     categoria_id,
                     descripcion: descConTags || null,
                     precio,
