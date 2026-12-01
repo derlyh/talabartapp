@@ -345,7 +345,7 @@ async function cargarProductos() {
         if (filtros.busqueda) {
             const busquedaLimpia = filtros.busqueda.trim().replace(/,/g, '');
             if (busquedaLimpia) {
-                query = query.or(`nombre.ilike.%${busquedaLimpia}%,descripcion.ilike.%${busquedaLimpia}%`);
+                query = query.or(`nombre.ilike.%${busquedaLimpia}%,descripcion.ilike.%${busquedaLimpia}%,codigo_barra.ilike.%${busquedaLimpia}%`);
             }
         }
 
@@ -497,6 +497,7 @@ function renderizarProductos() {
                             <span class="producto-desc" title="${escapeHTML(prod.descripcion || '')}">
                                 ${escapeHTML(prod.descripcion || 'Sin descripción')}
                             </span>
+                            ${prod.codigo_barra ? `<span class="producto-desc">Código: ${escapeHTML(prod.codigo_barra)}</span>` : ''}
                             ${tagsCueroHtml}
                         </div>
                     </div>
@@ -609,6 +610,7 @@ function abrirModalEditarProducto(id) {
 
     document.getElementById('producto-id').value = prod.id;
     document.getElementById('producto-nombre').value = prod.nombre || '';
+    document.getElementById('producto-codigo-barra').value = prod.codigo_barra || '';
     document.getElementById('producto-categoria').value = prod.categoria_id || '';
     document.getElementById('producto-descripcion').value = prod.descripcion || '';
     document.getElementById('producto-precio').value = prod.precio ?? '';
@@ -671,6 +673,7 @@ async function guardarProducto(e) {
     const btnGuardar = document.getElementById('btn-guardar-producto');
     const id = document.getElementById('producto-id').value.trim();
     const nombre = document.getElementById('producto-nombre').value.trim();
+    const codigo_barra = document.getElementById('producto-codigo-barra').value.trim() || null;
     const categoria_id = document.getElementById('producto-categoria').value || null;
     const descripcion = document.getElementById('producto-descripcion').value.trim() || null;
     const tipo_cuero = document.getElementById('producto-tipo-cuero')?.value || '';
@@ -701,6 +704,7 @@ async function guardarProducto(e) {
 
     const datos = {
         nombre,
+        codigo_barra,
         categoria_id,
         descripcion,
         precio,
@@ -730,6 +734,7 @@ async function guardarProducto(e) {
                 }
                 const datosFallback = {
                     nombre,
+                    codigo_barra,
                     categoria_id,
                     descripcion: descConTags || null,
                     precio,
