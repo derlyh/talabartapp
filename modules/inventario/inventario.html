@@ -149,7 +149,7 @@
     <div class="card mb-1">
         <div class="filtros-bar" style="margin-bottom: 0;">
             <div class="busqueda-input" style="flex: 1; min-width: 220px;">
-                <input type="text" id="filtro-busqueda" placeholder="Buscar por nombre o descripción..." autocomplete="off">
+                <input type="text" id="filtro-busqueda" placeholder="Buscar por nombre, descripción o código de barras..." autocomplete="off">
             </div>
 
             <select id="filtro-categoria" aria-label="Filtrar por categoría">
@@ -232,6 +232,14 @@
                             <select id="producto-categoria" name="categoria_id">
                                 <option value="">Sin categoría</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="producto-codigo-barra">Código de barras</label>
+                            <input type="text" id="producto-codigo-barra" name="codigo_barra" placeholder="Escanea o escribe el código" maxlength="80" autocomplete="off">
+                            <small class="text-muted">Puedes usar un lector USB: escanea directamente en este campo.</small>
                         </div>
                     </div>
 
