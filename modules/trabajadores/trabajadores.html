@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>👥 Trabajadores y Talabarteros del Taller</h1>
-            <p class="text-muted">Registra y administra la información completa del personal, sus tarifas de confección y sus datos para pagos.</p>
+            <p class="text-muted">Registra y administra los datos personales y de contacto del personal del taller.</p>
         </div>
         <div class="btn-group">
             <button class="btn btn-primary" id="btn-nuevo-trabajador">
@@ -25,13 +25,6 @@
                     <option value="admin">👑 Administradores</option>
                 </select>
             </div>
-            <div>
-                <select id="filtro-tipo-pago">
-                    <option value="">Todas las modalidades</option>
-                    <option value="por_unidad">📦 Pago por Unidad</option>
-                    <option value="por_hora">⏱️ Pago por Hora</option>
-                </select>
-            </div>
             <button class="btn btn-secondary btn-icon" id="btn-limpiar-filtros-trabajador" title="Recargar lista">🔄</button>
         </div>
     </div>
@@ -47,15 +40,13 @@
                         <th>Contacto</th>
                         <th>Cuenta para Pagos</th>
                         <th>Rol</th>
-                        <th>Modalidad</th>
-                        <th>Tarifa Configurada</th>
                         <th>Estado</th>
                         <th style="text-align: right;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="trabajadores-tbody">
                     <tr>
-                        <td colspan="9" class="text-center py-4">
+                        <td colspan="7" class="text-center py-4">
                             <div class="spinner"></div>
                             <p class="mt-1 text-muted">Cargando personal del taller...</p>
                         </td>
@@ -108,54 +99,29 @@
                     <input type="text" id="trab-direccion" name="direccion" placeholder="Ej. Carrera 15 # 45-20, Barrio El Centro">
                 </div>
 
-                <!-- SECCIÓN 2: DATOS LABORALES Y TARIFAS -->
+                <!-- SECCIÓN 2: INFORMACIÓN LABORAL -->
                 <div style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-primary); margin-top: var(--space-md); margin-bottom: var(--space-sm); border-bottom: 2px solid var(--color-surface-2); padding-bottom: 4px;">
-                    🔨 2. Datos Laborales y Tarifas de Confección
+                    🔨 2. Información Laboral
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="trab-rol">Rol en el Negocio *</label>
                         <select id="trab-rol" name="rol" required>
-                            <option value="trabajador" selected>🔨 Talabartero / Confección de Cuero</option>
+                            <option value="trabajador" selected>🔨 Talabartero / Trabajador</option>
                             <option value="vendedor">🛒 Vendedor de Mostrador</option>
                             <option value="admin">👑 Administrador</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="trab-especialidad">Especialidad / Tarea Principal</label>
-                        <input type="text" id="trab-especialidad" name="especialidad" placeholder="Ej. Monturas, Repujado, Cinturones">
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="trab-tipo-pago">Modalidad de Pago *</label>
-                        <select id="trab-tipo-pago" name="tipo_pago" required>
-                            <option value="por_unidad">📦 Por Unidad Fabricada</option>
-                            <option value="por_hora">⏱️ Por Horas Trabajadas</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="trab-tarifa-unidad">Tarifa por Unidad Fabricada ($)</label>
-                        <input type="number" id="trab-tarifa-unidad" name="tarifa_unidad" min="0" step="500" placeholder="Ej. 15000">
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="trab-tarifa-hora">Tarifa por Hora Trabajada ($)</label>
-                        <input type="number" id="trab-tarifa-hora" name="tarifa_hora" min="0" step="500" placeholder="Ej. 18000">
-                    </div>
-                    <div class="form-group">
-                        <label for="trab-notas">Notas / Observaciones</label>
-                        <input type="text" id="trab-notas" name="notas" placeholder="Ej. Horario flexible, fecha de ingreso">
+                        <label for="trab-especialidad">Especialidad (opcional)</label>
+                        <input type="text" id="trab-especialidad" name="especialidad" placeholder="Ej. Costura, cuero, acabados">
                     </div>
                 </div>
 
                 <!-- SECCIÓN 3: DATOS BANCARIOS PARA TRANSFERENCIA -->
                 <div style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-primary); margin-top: var(--space-md); margin-bottom: var(--space-sm); border-bottom: 2px solid var(--color-surface-2); padding-bottom: 4px;">
-                    💳 3. Cuenta para Liquidación y Pagos
+                    💳 3. Datos para recibir pagos
                 </div>
 
                 <div class="form-row">
