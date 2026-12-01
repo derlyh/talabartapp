@@ -3,6 +3,7 @@ import { formatMoneda, formatFecha, mostrarNotificacion, getFormData } from '../
 import { getPerfil } from '../../auth.js';
 
 let cajaActiva = null;
+let historialCajas = [];
 
 export async function init() {
     configurarEventos();
@@ -48,6 +49,9 @@ function configurarEventos() {
         await cerrarCaja(data);
     });
 
+    document.getElementById('btn-imprimir-resumen')?.addEventListener('click', () => window.print());
+    document.getElementById('filtro-fecha-historial')?.addEventListener('change', renderizarHistorial);
+
     // Movimientos
     document.getElementById('btn-nuevo-ingreso')?.addEventListener('click', () => abrirModalMovimiento('ingreso'));
     document.getElementById('btn-nuevo-egreso')?.addEventListener('click', () => abrirModalMovimiento('egreso'));
@@ -78,42 +82,37 @@ async function cargarResumenVentasDia() {
     const totalElemento = document.getElementById('resumen-total-ventas-dia');
     const fechaElemento = document.getElementById('resumen-fecha-dia');
     if (!tbody || !totalElemento) return;
-
-    // Usar el día local del negocio para no desplazar ventas por la zona horaria.
     const ahora = new Date();
     const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
     const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
-    fechaElemento.textContent = 'Ventas del ' + inicio.toLocaleDateString();
-
+    if (fechaElemento) fechaElemento.textContent = 'Ventas del ' + inicio.toLocaleDateString('es-CO');
     try {
-        const { data, error } = await db
-            .from('ventas')
-            .select('id, fecha, total, metodo_pago, estado')
-            .gte('fecha', inicio.toISOString())
-            .lt('fecha', fin.toISOString())
-            .neq('estado', 'cancelada')
-            .order('fecha', { ascending: false });
-
+        const { data, error } = await db.from('ventas').select('id, fecha, total, metodo_pago, estado')
+            .gte('fecha', inicio.toISOString()).lt('fecha', fin.toISOString())
+            .neq('estado', 'cancelada').order('fecha', { ascending: false });
         if (error) throw error;
-
         const ventas = data || [];
-        const total = ventas.reduce((suma, venta) => suma + Number(venta.total || 0), 0);
+        const total = ventas.reduce((s, v) => s + Number(v.total || 0), 0);
+        const efectivo = ventas.filter(v => String(v.metodo_pago || '').toLowerCase().includes('efectivo')).reduce((s,v) => s + Number(v.total || 0), 0);
+        const transferencia = ventas.filter(v => String(v.metodo_pago || '').toLowerCase().includes('transfer')).reduce((s,v) => s + Number(v.total || 0), 0);
+        const cantidad = ventas.length;
         totalElemento.textContent = formatMoneda(total);
-
-        if (!ventas.length) {
+        document.getElementById('caja-total-efectivo').textContent = formatMoneda(efectivo);
+        document.getElementById('caja-total-transferencia').textContent = formatMoneda(transferencia);
+        document.getElementById('caja-resumen-efectivo').textContent = formatMoneda(efectivo);
+        document.getElementById('caja-resumen-transferencia').textContent = formatMoneda(transferencia);
+        document.getElementById('caja-resumen-total').textContent = formatMoneda(total);
+        document.getElementById('resumen-cantidad-ventas').textContent = cantidad + (cantidad === 1 ? ' venta' : ' ventas');
+        document.getElementById('caja-resumen-cantidad').textContent = cantidad;
+        if (!cantidad) {
             tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Todavía no hay ventas registradas hoy.</td></tr>';
             return;
         }
-
-        tbody.innerHTML = ventas.map(venta => `
-            <tr>
-                <td>${new Date(venta.fecha).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
-                <td>#${String(venta.id).slice(0, 8).toUpperCase()}</td>
-                <td>${venta.metodo_pago || 'No especificado'}</td>
-                <td>${venta.estado || 'Registrada'}</td>
-                <td><strong>${formatMoneda(venta.total || 0)}</strong></td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = ventas.map((venta, i) => {
+            const metodo = venta.metodo_pago || 'No especificado';
+            const hora = new Date(venta.fecha).toLocaleString('es-CO', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+            return `<tr><td>${i+1}</td><td>${hora}</td><td><span class="caja-metodo-pago">${metodo}</span></td><td><span class="badge">${venta.estado || 'Registrada'}</span></td><td><strong>${formatMoneda(venta.total || 0)}</strong></td></tr>`;
+        }).join('');
     } catch (error) {
         console.error('Error al cargar resumen diario de ventas:', error);
         tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">No se pudieron cargar las ventas del día.</td></tr>';
@@ -358,46 +357,31 @@ async function verificarCierreAutomaticoDiaAnterior() {
 
 async function cargarHistorial() {
     try {
-        const { data, error } = await db
-            .from('cajas')
-            .select('*')
-            .eq('estado', 'cerrada')
-            .order('fecha_cierre', { ascending: false })
-            .limit(30);
-
+        const { data, error } = await db.from('cajas').select('*').eq('estado', 'cerrada')
+            .order('fecha_cierre', { ascending: false }).limit(100);
         if (error) throw error;
+        historialCajas = data || [];
+        renderizarHistorial();
+    } catch (error) { console.error('Error al cargar historial:', error); }
+}
 
-        const tbody = document.querySelector('#tabla-historial-cajas tbody');
-        if (!tbody) return;
-
-        if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No hay historial de cajas cerradas aún.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = data.map(c => {
-            const fechaStr = formatFecha(c.fecha_apertura || c.created_at);
-            const horaCierre = c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '23:59';
-            const dif = parseFloat(c.diferencia || 0);
-
-            return `
-                <tr>
-                    <td>
-                        <strong>📅 ${fechaStr}</strong>
-                        <div style="font-size: 0.75rem; color: var(--color-text-muted);">Cierre: ${horaCierre}</div>
-                    </td>
-                    <td><span class="badge badge-secondary">Cerrada</span></td>
-                    <td>${formatMoneda(c.monto_inicial || 0)}</td>
-                    <td><strong style="color: var(--color-success);">${formatMoneda(c.total_ventas_efectivo || 0)}</strong></td>
-                    <td><strong>${formatMoneda(c.saldo_real || c.saldo_esperado || 0)}</strong></td>
-                    <td style="color: ${dif < 0 ? 'var(--color-danger)' : (dif > 0 ? 'var(--color-success)' : 'inherit')}; font-weight: 600;">
-                        ${dif > 0 ? '+' : ''}${formatMoneda(dif)}
-                    </td>
-                </tr>
-            `;
-        }).join('');
-
-    } catch (error) {
-        console.error('Error al cargar historial:', error);
+function renderizarHistorial() {
+    const tbody = document.querySelector('#tabla-historial-cajas tbody');
+    if (!tbody) return;
+    const filtro = document.getElementById('filtro-fecha-historial')?.value || '';
+    const data = historialCajas.filter(c => {
+        if (!filtro) return true;
+        const fecha = new Date(c.fecha_apertura || c.created_at);
+        return [fecha.getFullYear(), String(fecha.getMonth()+1).padStart(2,'0'), String(fecha.getDate()).padStart(2,'0')].join('-') === filtro;
+    });
+    if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No hay cajas cerradas para la fecha seleccionada.</td></tr>';
+        return;
     }
+    tbody.innerHTML = data.map(c => {
+        const fechaStr = formatFecha(c.fecha_apertura || c.created_at);
+        const horaCierre = c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '23:59';
+        const dif = parseFloat(c.diferencia || 0);
+        return `<tr><td><strong>📅 ${fechaStr}</strong><div class="caja-hora-cierre">Cierre: ${horaCierre}</div></td><td><span class="badge badge-secondary">Cerrada</span></td><td>${formatMoneda(c.monto_inicial || 0)}</td><td><strong class="text-success">${formatMoneda(c.total_ventas_efectivo || 0)}</strong></td><td><strong>${formatMoneda(c.saldo_real || c.saldo_esperado || 0)}</strong></td><td class="${dif < 0 ? 'text-error' : 'text-success'}">${dif > 0 ? '+' : ''}${formatMoneda(dif)}</td></tr>`;
+    }).join('');
 }
