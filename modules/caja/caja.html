@@ -45,6 +45,25 @@
     <button class="btn btn-outline" id="btn-nuevo-egreso"><span>💸</span> Registrar Egreso</button>
 </div>
 
+<div class="card" id="resumen-ventas-dia" style="margin-top: 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+            <h3 style="margin:0;">📊 Resumen de ventas del día</h3>
+            <p class="text-muted" id="resumen-fecha-dia" style="margin:5px 0 0;">Ventas registradas hoy</p>
+        </div>
+        <div style="text-align:right;">
+            <span class="text-muted">Total vendido hoy</span>
+            <strong id="resumen-total-ventas-dia" style="display:block; font-size:1.6rem; color:var(--color-success);">$0</strong>
+        </div>
+    </div>
+    <div class="table-responsive" style="margin-top:14px;">
+        <table class="table" id="tabla-ventas-dia">
+            <thead><tr><th>Hora</th><th>Venta</th><th>Medio de pago</th><th>Estado</th><th>Total</th></tr></thead>
+            <tbody><tr><td colspan="5" class="text-center text-muted">Cargando ventas del día...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
 <div class="card" style="margin-top: 20px;">
     <h3>Movimientos de la Caja Actual</h3>
     <div class="table-responsive">
