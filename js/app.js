@@ -45,8 +45,8 @@ registrarRuta('/ventas', {
     html: 'modules/ventas/ventas.html',
     roles: ['admin', 'vendedor'],
     cargar: async (queryParams) => {
-        const modulo = await import('./modules/ventas/ventas.js');
-        modulo.init(queryParams);
+        const modulo = await import('./modules/ventas/ventas.js?v=2.3');
+        await modulo.init(queryParams);
     }
 });
 
@@ -55,7 +55,7 @@ registrarRuta('/nueva-venta', {
     html: 'modules/ventas/nueva-venta.html',
     roles: ['admin', 'vendedor'],
     cargar: async () => {
-        const modulo = await import('./modules/ventas/ventas.js');
+        const modulo = await import('./modules/ventas/ventas.js?v=2.3');
         modulo.initNuevaVenta();
     }
 });
@@ -177,7 +177,7 @@ function actualizarSidebar() {
             const rolesLabels = {
                 admin: '👑 Administrador',
                 vendedor: '🛒 Mostrador / Ventas',
-                trabajador: '🔨 Maestro Artesano'
+                trabajador: '🔨 Maestro Talabartero'
             };
             rol.textContent = rolesLabels[perfil.rol] || perfil.rol || 'En turno';
         }

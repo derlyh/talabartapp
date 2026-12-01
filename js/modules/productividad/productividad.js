@@ -161,15 +161,15 @@ export async function init() {
 
             // Poblar filtro de búsqueda (si es admin)
             if (filtroTrabajador) {
-                filtroTrabajador.innerHTML = '<option value="">Todos los artesanos</option>' +
+                filtroTrabajador.innerHTML = '<option value="">Todos los talabarteros</option>' +
                     soloTrabajadores.map(u => `
-                        <option value="${u.id}">${u.nombre} (${u.rol === 'admin' ? 'Administrador' : 'Artesano'})</option>
+                        <option value="${u.id}">${u.nombre} (${u.rol === 'admin' ? 'Administrador' : 'Talabartero'})</option>
                     `).join('');
             }
 
             // Poblar selector del modal de registro
             if (selectTrabajador) {
-                selectTrabajador.innerHTML = '<option value="">Selecciona al artesano responsable...</option>' +
+                selectTrabajador.innerHTML = '<option value="">Selecciona al talabartero responsable...</option>' +
                     soloTrabajadores.map(u => {
                         const esquema = u.tipo_pago === 'por_hora'
                             ? `Por hora - ${formatMoneda(u.tarifa_hora || 0)}`
@@ -327,7 +327,7 @@ export async function init() {
         }
 
         tbody.innerHTML = registrosCargados.map(r => {
-            const trabajadorNombre = r.usuarios?.nombre || 'Artesano Desconocido';
+            const trabajadorNombre = r.usuarios?.nombre || 'Talabartero Desconocido';
             const inicial = trabajadorNombre.charAt(0).toUpperCase();
             const productoNombre = r.productos?.nombre || 'Producto No Encontrado';
             const fechaInicio = formatFecha(r.fecha_inicio);
@@ -572,13 +572,13 @@ export async function init() {
             if (cobraPorHora) {
                 finalizarHorasInput.placeholder = 'Requerido para cálculo (Ej: 3.5)';
                 if (finalizarAyudaHoras) {
-                    finalizarAyudaHoras.innerHTML = '⚠️ <strong>Importante:</strong> Este artesano cobra por hora. Las horas registradas multiplicarán su tarifa por hora en el trigger automático.';
+                    finalizarAyudaHoras.innerHTML = '⚠️ <strong>Importante:</strong> Este talabartero cobra por hora. Las horas registradas multiplicarán su tarifa por hora en el trigger automático.';
                     finalizarAyudaHoras.classList.add('stock-destacado-alerta');
                 }
             } else {
                 finalizarHorasInput.placeholder = 'Opcional / Informativo (Ej: 2.0)';
                 if (finalizarAyudaHoras) {
-                    finalizarAyudaHoras.innerHTML = 'Este artesano cobra por unidad. El pago se calculará según la cantidad elaborada por su tarifa unitaria.';
+                    finalizarAyudaHoras.innerHTML = 'Este talabartero cobra por unidad. El pago se calculará según la cantidad elaborada por su tarifa unitaria.';
                     finalizarAyudaHoras.classList.remove('stock-destacado-alerta');
                 }
             }
@@ -601,7 +601,7 @@ export async function init() {
         const cobraPorHora = ordenParaFinalizar.usuarios?.tipo_pago === 'por_hora';
 
         if (cobraPorHora && (isNaN(horasVal) || horasVal <= 0)) {
-            mostrarNotificacion('Debes ingresar las horas trabajadas para artesanos con esquema por hora.', 'warning');
+            mostrarNotificacion('Debes ingresar las horas trabajadas para talabarteros con esquema por hora.', 'warning');
             if (finalizarHorasInput) finalizarHorasInput.focus();
             return;
         }

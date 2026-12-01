@@ -72,7 +72,7 @@ function obtenerNombreRol(rol) {
     const roles = {
         admin: 'Administrador',
         vendedor: 'Vendedor',
-        trabajador: 'Maestro Artesano'
+        trabajador: 'Maestro Talabartero'
     };
     return roles[rol] || rol || 'Usuario';
 }

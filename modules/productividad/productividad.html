@@ -144,7 +144,7 @@
     <!-- Encabezado de Página -->
     <header class="page-header">
         <div>
-            <h1>🔨 Control de Productividad Artesanal</h1>
+            <h1>🔨 Control de Productividad y Talabartería</h1>
             <p class="productividad-header-desc">Registro y monitoreo de manufactura en taller, avance de piezas y cálculo de mano de obra.</p>
         </div>
         <div class="btn-group">
@@ -194,8 +194,8 @@
         <div class="filtros-bar" style="margin-bottom: 0;">
             <!-- Filtro de Trabajador (visible para administradores) -->
             <div id="filtro-trabajador-contenedor">
-                <select id="filtro-trabajador" aria-label="Filtrar por artesano">
-                    <option value="">Todos los artesanos</option>
+                <select id="filtro-trabajador" aria-label="Filtrar por talabartero">
+                    <option value="">Todos los talabarteros</option>
                 </select>
             </div>
 
@@ -269,9 +269,9 @@
                 <div class="modal-body">
                     <!-- Selector de Trabajador (si es admin puede elegir; si es trabajador se asigna automáticamente) -->
                     <div class="form-group" id="grupo-trabajador-select">
-                        <label for="produccion-trabajador">Artesano / Trabajador Asignado *</label>
+                        <label for="produccion-trabajador">Talabartero / Trabajador Asignado *</label>
                         <select id="produccion-trabajador" name="trabajador_id" required>
-                            <option value="">Seleccionar artesano...</option>
+                            <option value="">Seleccionar talabartero...</option>
                         </select>
                         <small class="text-muted" id="ayuda-trabajador" style="display: none;"></small>
                     </div>
@@ -288,7 +288,7 @@
                         <select id="produccion-producto" name="producto_id" required>
                             <option value="">Cargando catálogo fabricado...</option>
                         </select>
-                        <small class="text-muted">Solo se listan piezas artesanales con origen 'Fabricado'.</small>
+                        <small class="text-muted">Solo se listan piezas de taller con origen 'Fabricado'.</small>
                     </div>
 
                     <div class="form-row">
@@ -343,7 +343,7 @@
                             <div class="resumen-item-valor" id="finalizar-producto-cantidad">—</div>
                         </div>
                         <div>
-                            <div class="resumen-item-label">Artesano Responsable</div>
+                            <div class="resumen-item-label">Talabartero Responsable</div>
                             <div class="resumen-item-valor" id="finalizar-trabajador-nombre">—</div>
                         </div>
                         <div>
@@ -357,7 +357,7 @@
                         <label for="finalizar-horas">Horas Trabajadas en Esta Orden *</label>
                         <input type="number" id="finalizar-horas" name="horas_trabajadas" min="0" step="0.25" placeholder="Ej: 4.5" required>
                         <small class="text-muted" id="finalizar-ayuda-horas">
-                            Ingresa el total de horas invertidas en la manufactura de estas piezas. Si el artesano cobra por hora, este valor determinará su pago.
+                            Ingresa el total de horas invertidas en la manufactura de estas piezas. Si el talabartero cobra por hora, este valor determinará su pago.
                         </small>
                     </div>
 

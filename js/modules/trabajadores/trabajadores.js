@@ -146,7 +146,7 @@ function renderizarTabla() {
         let rolBadge = '';
         if (trab.rol === 'admin') rolBadge = '<span class="badge badge-pagada">👑 Administrador</span>';
         else if (trab.rol === 'vendedor') rolBadge = '<span class="badge badge-pendiente">🛒 Vendedor</span>';
-        else rolBadge = '<span class="badge badge-fabricado">🔨 Artesano</span>';
+        else rolBadge = '<span class="badge badge-fabricado">🔨 Talabartero</span>';
 
         // Modalidad y tarifa
         const modalidad = trab.tipo_pago === 'por_hora' ? '⏱️ Por Hora' : '📦 Por Unidad';
@@ -288,7 +288,7 @@ function abrirModalVer(trab) {
 
     if (titulo) titulo.textContent = `Ficha: ${trab.nombre}`;
 
-    let rolTexto = 'Artesano / Confección';
+    let rolTexto = 'Talabartero / Confección';
     if (trab.rol === 'admin') rolTexto = 'Administrador';
     if (trab.rol === 'vendedor') rolTexto = 'Vendedor';
 
