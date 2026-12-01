@@ -12,7 +12,6 @@ export async function init() {
     const btnNuevo = document.getElementById('btn-nuevo-trabajador');
     const filtroBuscar = document.getElementById('filtro-buscar-trabajador');
     const filtroRol = document.getElementById('filtro-rol-trabajador');
-    const filtroTipoPago = document.getElementById('filtro-tipo-pago');
     const btnLimpiar = document.getElementById('btn-limpiar-filtros-trabajador');
 
     // Modales y Formularios
@@ -42,12 +41,10 @@ export async function init() {
 
     if (filtroBuscar) filtroBuscar.addEventListener('input', debounce(() => renderizarTabla(), 250));
     if (filtroRol) filtroRol.addEventListener('change', () => renderizarTabla());
-    if (filtroTipoPago) filtroTipoPago.addEventListener('change', () => renderizarTabla());
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', () => {
             if (filtroBuscar) filtroBuscar.value = '';
             if (filtroRol) filtroRol.value = 'trabajador';
-            if (filtroTipoPago) filtroTipoPago.value = '';
             cargarTrabajadores();
         });
     }
@@ -100,7 +97,6 @@ function renderizarTabla() {
     const tbody = document.getElementById('trabajadores-tbody');
     const busqueda = document.getElementById('filtro-buscar-trabajador')?.value?.trim()?.toLowerCase() || '';
     const rol = document.getElementById('filtro-rol-trabajador')?.value || '';
-    const tipoPago = document.getElementById('filtro-tipo-pago')?.value || '';
 
     if (!tbody) return;
 
@@ -108,9 +104,6 @@ function renderizarTabla() {
 
     if (rol) {
         filtrados = filtrados.filter(t => t.rol === rol);
-    }
-    if (tipoPago) {
-        filtrados = filtrados.filter(t => t.tipo_pago === tipoPago);
     }
     if (busqueda) {
         filtrados = filtrados.filter(t => {
@@ -149,10 +142,6 @@ function renderizarTabla() {
         else rolBadge = '<span class="badge badge-fabricado">🔨 Talabartero</span>';
 
         // Modalidad y tarifa
-        const modalidad = trab.tipo_pago === 'por_hora' ? '⏱️ Por Hora' : '📦 Por Unidad';
-        const tarifa = trab.tipo_pago === 'por_hora' 
-            ? `${formatMoneda(trab.tarifa_hora || 0)} / h`
-            : `${formatMoneda(trab.tarifa_unidad || 0)} / ud`;
 
         // Estado activo
         const estadoBadge = trab.activo !== false
@@ -194,8 +183,6 @@ function renderizarTabla() {
             <td>${contactoHtml}</td>
             <td>${cuentaHtml}</td>
             <td>${rolBadge}</td>
-            <td>${modalidad}</td>
-            <td style="font-weight: 600; color: var(--color-secondary);">${tarifa}</td>
             <td>${estadoBadge}</td>
             <td style="text-align: right;">
                 <div class="btn-group" style="justify-content: flex-end;">
@@ -239,9 +226,6 @@ function abrirModalNuevo() {
     document.getElementById('trab-titular').value = '';
     document.getElementById('trab-notas').value = '';
     document.getElementById('trab-rol').value = 'trabajador';
-    document.getElementById('trab-tipo-pago').value = 'por_unidad';
-    document.getElementById('trab-tarifa-unidad').value = '15000';
-    document.getElementById('trab-tarifa-hora').value = '18000';
     document.getElementById('trab-activo').checked = true;
 
     if (titulo) titulo.textContent = '➕ Agregar Nuevo Trabajador';
@@ -267,9 +251,6 @@ function abrirModalEditar(trab) {
     document.getElementById('trab-cuenta').value = trab.cuenta_bancaria || '';
     document.getElementById('trab-titular').value = trab.titular_cuenta || '';
     document.getElementById('trab-rol').value = trab.rol || 'trabajador';
-    document.getElementById('trab-tipo-pago').value = trab.tipo_pago || 'por_unidad';
-    document.getElementById('trab-tarifa-unidad').value = trab.tarifa_unidad ?? 0;
-    document.getElementById('trab-tarifa-hora').value = trab.tarifa_hora ?? 0;
     document.getElementById('trab-notas').value = trab.notas || '';
     document.getElementById('trab-activo').checked = trab.activo !== false;
 
@@ -296,7 +277,6 @@ function abrirModalVer(trab) {
         ? '<span class="badge badge-disponible">Activo en el taller</span>' 
         : '<span class="badge badge-agotado">Inactivo</span>';
 
-    const modalidadTexto = trab.tipo_pago === 'por_hora' ? '⏱️ Por Hora' : '📦 Por Unidad Fabricada';
 
     contenido.innerHTML = `
         <div style="display:flex; align-items:center; gap:var(--space-md); margin-bottom:var(--space-md); padding-bottom:var(--space-md); border-bottom:1px solid var(--color-border);">
@@ -332,24 +312,6 @@ function abrirModalVer(trab) {
             <div style="grid-column: span 2;">
                 <span class="text-muted" style="display:block; font-size:0.75rem;">DIRECCIÓN</span>
                 <span>${trab.direccion || 'No registrada'}</span>
-            </div>
-        </div>
-
-        <div style="background:var(--color-surface-2); padding:var(--space-md); border-radius:var(--radius-md); margin-bottom:var(--space-md); border:1px solid var(--color-border);">
-            <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--color-primary); margin-bottom:var(--space-xs);">
-                💰 Modalidad de Pago y Tarifas
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                <span class="text-muted">Modalidad:</span>
-                <strong>${modalidadTexto}</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                <span class="text-muted">Tarifa por Unidad:</span>
-                <strong style="color:var(--color-secondary);">${formatMoneda(trab.tarifa_unidad || 0)} / pieza</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between;">
-                <span class="text-muted">Tarifa por Hora:</span>
-                <strong style="color:var(--color-secondary);">${formatMoneda(trab.tarifa_hora || 0)} / hora</strong>
             </div>
         </div>
 
@@ -421,7 +383,7 @@ async function ejecutarGuardadoConFallback(payload, id = null) {
         } else {
             // Si no detecta columna específica, filtrar solo a columnas base del esquema inicial
             console.warn('Filtrando datos a campos base compatibles...');
-            const baseCols = ['id', 'nombre', 'rol', 'telefono', 'email', 'activo', 'tarifa_hora', 'tarifa_unidad', 'tipo_pago'];
+            const baseCols = ['id', 'nombre', 'rol', 'telefono', 'email', 'activo'];
             const datosSeguros = {};
             baseCols.forEach(k => {
                 if (datos.hasOwnProperty(k)) datosSeguros[k] = datos[k];
@@ -453,9 +415,6 @@ async function guardarTrabajador(e) {
     const direccion = document.getElementById('trab-direccion').value.trim() || null;
     const especialidad = document.getElementById('trab-especialidad').value.trim() || null;
     const rol = document.getElementById('trab-rol').value;
-    const tipo_pago = document.getElementById('trab-tipo-pago').value;
-    const tarifa_unidad = parseFloat(document.getElementById('trab-tarifa-unidad').value) || 0;
-    const tarifa_hora = parseFloat(document.getElementById('trab-tarifa-hora').value) || 0;
     const banco = document.getElementById('trab-banco').value.trim() || null;
     const cuenta_bancaria = document.getElementById('trab-cuenta').value.trim() || null;
     const titular_cuenta = document.getElementById('trab-titular').value.trim() || null;
@@ -475,9 +434,6 @@ async function guardarTrabajador(e) {
         direccion,
         especialidad,
         rol,
-        tipo_pago,
-        tarifa_unidad,
-        tarifa_hora,
         banco,
         cuenta_bancaria,
         titular_cuenta,
