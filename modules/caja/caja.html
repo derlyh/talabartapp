@@ -45,24 +45,48 @@
     <button class="btn btn-outline" id="btn-nuevo-egreso"><span>💸</span> Registrar Egreso</button>
 </div>
 
-<div class="card" id="resumen-ventas-dia" style="margin-top: 20px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div>
-            <h3 style="margin:0;">📊 Resumen de ventas del día</h3>
-            <p class="text-muted" id="resumen-fecha-dia" style="margin:5px 0 0;">Ventas registradas hoy</p>
+<section class="caja-dashboard" id="resumen-ventas-dia">
+    <div class="caja-kpis">
+        <article class="caja-kpi">
+            <div class="caja-kpi-icon">💵</div>
+            <div><span>Ventas en efectivo</span><strong id="caja-total-efectivo">$0</strong></div>
+        </article>
+        <article class="caja-kpi">
+            <div class="caja-kpi-icon">↔️</div>
+            <div><span>Ventas por transferencia</span><strong id="caja-total-transferencia">$0</strong></div>
+        </article>
+        <article class="caja-kpi caja-kpi-total">
+            <div class="caja-kpi-icon">🛍️</div>
+            <div><span>Total del día</span><strong id="resumen-total-ventas-dia">$0</strong></div>
+        </article>
+    </div>
+
+    <div class="caja-panel-ventas card">
+        <div class="caja-panel-titulo">
+            <div><h3>📋 Detalle de ventas del día</h3><p id="resumen-fecha-dia">Ventas registradas hoy</p></div>
+            <span class="caja-contador" id="resumen-cantidad-ventas">0 ventas</span>
         </div>
-        <div style="text-align:right;">
-            <span class="text-muted">Total vendido hoy</span>
-            <strong id="resumen-total-ventas-dia" style="display:block; font-size:1.6rem; color:var(--color-success);">$0</strong>
+        <div class="table-responsive">
+            <table class="table" id="tabla-ventas-dia">
+                <thead><tr><th>#</th><th>Fecha y hora</th><th>Método de pago</th><th>Estado</th><th>Valor de la venta</th></tr></thead>
+                <tbody><tr><td colspan="5" class="text-center text-muted">Cargando ventas del día...</td></tr></tbody>
+            </table>
         </div>
     </div>
-    <div class="table-responsive" style="margin-top:14px;">
-        <table class="table" id="tabla-ventas-dia">
-            <thead><tr><th>Hora</th><th>Venta</th><th>Medio de pago</th><th>Estado</th><th>Total</th></tr></thead>
-            <tbody><tr><td colspan="5" class="text-center text-muted">Cargando ventas del día...</td></tr></tbody>
-        </table>
+
+    <div class="caja-panel-inferior">
+        <div class="card caja-resumen-lateral">
+            <div class="caja-panel-titulo"><h3>📊 Resumen del día</h3></div>
+            <div class="caja-resumen-linea"><span>Total en efectivo</span><strong id="caja-resumen-efectivo">$0</strong></div>
+            <div class="caja-resumen-linea"><span>Total por transferencia</span><strong id="caja-resumen-transferencia">$0</strong></div>
+            <div class="caja-resumen-linea caja-resumen-destacado"><span>Total del día</span><strong id="caja-resumen-total">$0</strong></div>
+            <div class="caja-resumen-linea"><span>Cantidad de ventas</span><strong id="caja-resumen-cantidad">0</strong></div>
+        </div>
+        <div class="caja-acciones-resumen">
+            <button class="btn btn-secondary btn-lg" id="btn-imprimir-resumen">🖨️ Imprimir resumen del día</button>
+        </div>
     </div>
-</div>
+</section>
 
 <div class="card" style="margin-top: 20px;">
     <h3>Movimientos de la Caja Actual</h3>
@@ -85,7 +109,7 @@
 </div>
 
 <div class="card" style="margin-top: 20px;">
-    <h3>Historial de Cajas por Día</h3>
+    <div class="caja-historial-cabecera"><h3>📅 Historial de cajas por día</h3><label for="filtro-fecha-historial">Consultar fecha</label><input type="date" id="filtro-fecha-historial" class="form-control"></div>
     <div class="table-responsive">
         <table class="table" id="tabla-historial-cajas">
             <thead>
