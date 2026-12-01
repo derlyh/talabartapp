@@ -91,6 +91,34 @@ export async function init() {
     const inputNotas = document.getElementById('produccion-notas');
     const btnGuardarProduccion = document.getElementById('btn-guardar-produccion');
 
+    // Ficha imprimible de asignación
+    const modalFichaAsignacion = document.getElementById('modal-ficha-asignacion');
+    const btnCerrarFicha = document.getElementById('btn-cerrar-ficha-asignacion');
+    const btnCerrarFicha2 = document.getElementById('btn-cerrar-ficha-asignacion-2');
+    const btnImprimirFicha = document.getElementById('btn-imprimir-ficha-asignacion');
+
+    function abrirFichaAsignacion(registro, trabajadorNombre, productoNombre) {
+        const porHora = registro.tipo_pago === 'por_hora';
+        const tarifa = Number(registro.tarifa_aplicada || 0);
+        const unidades = Number(registro.cantidad || 0);
+        const total = porHora ? null : unidades * tarifa;
+        document.getElementById('ficha-trabajador').textContent = trabajadorNombre || 'No especificado';
+        document.getElementById('ficha-labor').textContent = productoNombre || 'No especificado';
+        document.getElementById('ficha-unidades').textContent = unidades + (unidades === 1 ? ' unidad' : ' unidades');
+        document.getElementById('ficha-fecha').textContent = formatFecha(registro.fecha_inicio);
+        document.getElementById('ficha-modalidad').textContent = porHora ? 'Pago por hora trabajada' : 'Pago por unidad fabricada';
+        document.getElementById('ficha-tarifa').textContent = formatMoneda(tarifa) + (porHora ? ' por hora' : ' por unidad');
+        document.getElementById('ficha-total-pago').textContent = porHora ? 'Por calcular' : formatMoneda(total);
+        document.getElementById('ficha-nota-pago').textContent = porHora
+            ? 'El total se calculará al finalizar la labor, cuando se registren las horas trabajadas.'
+            : unidades + ' unidades × ' + formatMoneda(tarifa) + ' por unidad.';
+        modalFichaAsignacion?.classList.remove('hidden');
+    }
+
+    function cerrarFichaAsignacion() {
+        modalFichaAsignacion?.classList.add('hidden');
+    }
+
     // Modal Finalizar Producción
     const modalFinalizar = document.getElementById('modal-finalizar-produccion');
     const btnCerrarModalFinalizar = document.getElementById('btn-cerrar-modal-finalizar');
@@ -545,7 +573,11 @@ export async function init() {
             if (error) throw error;
 
             mostrarNotificacion('✅ Orden de producción iniciada correctamente.', 'success');
+            const ordenGuardada = data?.[0] || payload;
+            const nombreTrabajador = listaArtesanos.find(u => u.id === trabajadorId)?.nombre || 'Trabajador';
+            const nombreProducto = productosFabricados.find(p => p.id === productoId)?.nombre || 'Producto';
             cerrarModalNuevo();
+            abrirFichaAsignacion(ordenGuardada, nombreTrabajador, nombreProducto);
 
             // Recargar datos y métricas
             await Promise.all([cargarRegistros(), cargarMetricas()]);
@@ -701,6 +733,16 @@ export async function init() {
     if (btnCerrarModalNueva) btnCerrarModalNueva.addEventListener('click', cerrarModalNuevo);
     if (btnCancelarNueva) btnCancelarNueva.addEventListener('click', cerrarModalNuevo);
     if (formNueva) formNueva.addEventListener('submit', manejarGuardarNuevaProduccion);
+
+    // Cierre e impresión de ficha de asignación
+    if (btnCerrarFicha) btnCerrarFicha.addEventListener('click', cerrarFichaAsignacion);
+    if (btnCerrarFicha2) btnCerrarFicha2.addEventListener('click', cerrarFichaAsignacion);
+    if (btnImprimirFicha) btnImprimirFicha.addEventListener('click', () => window.print());
+    if (modalFichaAsignacion) {
+        modalFichaAsignacion.addEventListener('click', (e) => {
+            if (e.target === modalFichaAsignacion) cerrarFichaAsignacion();
+        });
+    }
 
     // Cierre modal finalizar
     if (btnCerrarModalFinalizar) btnCerrarModalFinalizar.addEventListener('click', cerrarModalFinalizar);
