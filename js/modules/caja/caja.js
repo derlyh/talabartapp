@@ -8,6 +8,7 @@ export async function init() {
     configurarEventos();
     await verificarCierreAutomaticoDiaAnterior();
     await cargarCajaActiva();
+    await cargarResumenVentasDia();
     await cargarHistorial();
 }
 
@@ -70,6 +71,53 @@ function calcularDiferencia() {
     const divDif = document.getElementById('arqueo-diferencia');
     divDif.textContent = formatMoneda(dif);
     divDif.style.color = dif < 0 ? 'var(--color-danger)' : (dif > 0 ? 'var(--color-success)' : 'inherit');
+}
+
+async function cargarResumenVentasDia() {
+    const tbody = document.querySelector('#tabla-ventas-dia tbody');
+    const totalElemento = document.getElementById('resumen-total-ventas-dia');
+    const fechaElemento = document.getElementById('resumen-fecha-dia');
+    if (!tbody || !totalElemento) return;
+
+    // Usar el día local del negocio para no desplazar ventas por la zona horaria.
+    const ahora = new Date();
+    const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
+    fechaElemento.textContent = 'Ventas del ' + inicio.toLocaleDateString();
+
+    try {
+        const { data, error } = await db
+            .from('ventas')
+            .select('id, fecha, total, metodo_pago, estado')
+            .gte('fecha', inicio.toISOString())
+            .lt('fecha', fin.toISOString())
+            .neq('estado', 'cancelada')
+            .order('fecha', { ascending: false });
+
+        if (error) throw error;
+
+        const ventas = data || [];
+        const total = ventas.reduce((suma, venta) => suma + Number(venta.total || 0), 0);
+        totalElemento.textContent = formatMoneda(total);
+
+        if (!ventas.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Todavía no hay ventas registradas hoy.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = ventas.map(venta => `
+            <tr>
+                <td>${new Date(venta.fecha).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+                <td>#${String(venta.id).slice(0, 8).toUpperCase()}</td>
+                <td>${venta.metodo_pago || 'No especificado'}</td>
+                <td>${venta.estado || 'Registrada'}</td>
+                <td><strong>${formatMoneda(venta.total || 0)}</strong></td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        console.error('Error al cargar resumen diario de ventas:', error);
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">No se pudieron cargar las ventas del día.</td></tr>';
+    }
 }
 
 async function cargarCajaActiva() {
