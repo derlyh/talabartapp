@@ -1,37 +1,32 @@
 -- ============================================================
 -- MIGRACIÓN 014: CÓDIGO DE BARRAS PARA PRODUCTOS
 -- Proyecto: TalabartApp
--- Objetivo:
---   1. Agregar el campo codigo_barra a public.productos.
---   2. Limpiar valores vacíos para tratarlos como NULL.
---   3. Evitar que dos productos tengan el mismo código.
 --
--- NOTA:
---   El código se guarda como TEXT para conservar ceros iniciales
---   y permitir lectores de códigos de barras USB.
+-- Agrega el código de barras a los productos sin modificar
+-- los demás datos existentes.
+-- Se usa TEXT para conservar los ceros iniciales.
 -- ============================================================
 
 BEGIN;
 
--- 1. Agregar la columna sin modificar los productos existentes.
+-- 1. Crear la columna si todavía no existe.
 ALTER TABLE public.productos
 ADD COLUMN IF NOT EXISTS codigo_barra TEXT;
 
--- 2. Convertir cadenas vacías o con solo espacios en NULL.
---    Así se permite que productos sin código sigan registrándose.
+-- 2. Convertir códigos vacíos o con espacios en NULL.
 UPDATE public.productos
 SET codigo_barra = NULL
 WHERE codigo_barra IS NOT NULL
   AND BTRIM(codigo_barra) = '';
 
--- 3. Revisar que no existan códigos repetidos antes de crear
---    el índice único. Si hay repetidos, la migración se detiene
---    y muestra cuáles códigos deben corregirse.
+-- 3. Comprobar que no haya códigos repetidos.
+-- Si existen, se detiene la migración para evitar asignar
+-- el mismo código de barras a más de un producto.
 DO $$
 DECLARE
     codigos_repetidos TEXT;
 BEGIN
-    SELECT STRING_AGG(codigo_barra, ', ')
+    SELECT STRING_AGG(repetido.codigo_barra, ', ')
     INTO codigos_repetidos
     FROM (
         SELECT codigo_barra
@@ -39,30 +34,28 @@ BEGIN
         WHERE codigo_barra IS NOT NULL
         GROUP BY codigo_barra
         HAVING COUNT(*) > 1
-        ORDER BY codigo_barra
         LIMIT 20
-    ) AS repetidos;
+    ) AS repetido;
 
     IF codigos_repetidos IS NOT NULL THEN
         RAISE EXCEPTION
-            'No se puede crear el índice de códigos de barras. Hay códigos repetidos: %',
+            'Hay códigos de barras repetidos. Corrígelos antes de ejecutar esta migración: %',
             codigos_repetidos;
     END IF;
-END $$;
+END;
+$$;
 
--- 4. Índice único: cada código solo puede pertenecer a un producto.
---    Los productos que no tienen código (NULL) no se ven afectados.
+-- 4. Impedir que se registre el mismo código en dos productos.
+-- Los productos sin código (NULL) pueden seguir guardándose.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_productos_codigo_barra_unico
 ON public.productos (codigo_barra)
 WHERE codigo_barra IS NOT NULL;
 
--- 5. Documentar el propósito de la columna.
+-- 5. Describir la columna.
 COMMENT ON COLUMN public.productos.codigo_barra IS
-'Código de barras único del producto. Se almacena como texto para conservar ceros iniciales. Puede ingresarse manualmente o mediante un lector USB.';
+'Código de barras del producto. Se almacena como texto para conservar ceros iniciales.';
 
 COMMIT;
 
--- Verificación: consultar los productos y sus códigos de barras.
-SELECT id, nombre, codigo_barra
-FROM public.productos
-ORDER BY nombre;
+-- Nota: la consulta de verificación se ejecuta por separado
+-- desde el SQL Editor, usando las columnas reales de la tabla.
