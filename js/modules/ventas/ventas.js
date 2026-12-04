@@ -328,21 +328,9 @@ export async function init(queryParams) {
         if (elFecha) elFecha.textContent = formatFecha(venta.fecha);
         const elEstado = document.getElementById('detalle-estado');
         if (elEstado) elEstado.innerHTML = `<span class="badge badge-${venta.estado}">${venta.estado}</span>`;
-        const elVendedor = document.getElementById('detalle-vendedor');
-        if (elVendedor) elVendedor.textContent = venta.usuarios?.nombre || 'Vendedor';
         const elMetodo = document.getElementById('detalle-metodo');
         if (elMetodo) elMetodo.innerHTML = `<span class="badge badge-${venta.metodo_pago}">${METODO_PAGO_LABELS[venta.metodo_pago] || venta.metodo_pago}</span>`;
 
-        const cliente = venta.clientes;
-        const elCliente = document.getElementById('detalle-cliente-nombre');
-        if (elCliente) elCliente.textContent = cliente?.nombre || 'Público General';
-
-        let contactoTexto = '—';
-        if (cliente) {
-            contactoTexto = [cliente.telefono, cliente.email, cliente.direccion].filter(Boolean).join(' • ') || 'Sin datos adicionales';
-        }
-        const elContacto = document.getElementById('detalle-cliente-contacto');
-        if (elContacto) elContacto.textContent = contactoTexto;
         const elNotas = document.getElementById('detalle-notas');
         if (elNotas) elNotas.textContent = venta.notas || 'Ninguna observación';
 
